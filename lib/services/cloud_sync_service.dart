@@ -1,10 +1,38 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import '../core/database/database_helper.dart';
 
 class CloudSyncService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final DatabaseHelper _dbHelper = DatabaseHelper.instance;
+
+  /// Automatically trigger background cloud backup if user is logged into Firebase
+  Future<void> autoBackupIfLoggedIn() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        await backupDataToCloud(user.uid);
+      }
+    } catch (e) {
+      debugPrint('Auto background backup skipped/failed: $e');
+    }
+  }
+
+  /// Automatically restore cloud backup on new device login if local database is empty
+  Future<bool> autoRestoreIfEmpty(String uid) async {
+    try {
+      final db = await _dbHelper.database;
+      final products = await db.query('products', where: 'is_deleted = 0');
+      if (products.isEmpty) {
+        return await restoreDataFromCloud(uid);
+      }
+    } catch (e) {
+      debugPrint('Auto restore check skipped/failed: $e');
+    }
+    return false;
+  }
 
   // Backup all local SQLite tables to Firestore under user UID
   Future<bool> backupDataToCloud(String uid) async {

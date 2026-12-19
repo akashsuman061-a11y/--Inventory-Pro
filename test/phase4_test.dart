@@ -5,14 +5,10 @@ import 'package:ims/models/product_model.dart';
 import 'package:ims/services/category_service.dart';
 import 'package:ims/services/csv_service.dart';
 import 'package:ims/services/product_service.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'support/test_database.dart';
 
 void main() {
-  setUpAll(() {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-  });
+  setUpAll(initializeTestDatabase);
 
   group('Phase 4 Advanced Product & Category Management Test Suite', () {
     final categoryService = CategoryService();

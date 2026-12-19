@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/product_model.dart';
 import '../services/csv_service.dart';
 import '../services/product_service.dart';
+import '../services/cloud_sync_service.dart';
 
 class ProductProvider with ChangeNotifier {
   final ProductService _productService = ProductService();
@@ -130,6 +131,7 @@ class ProductProvider with ChangeNotifier {
     try {
       await _productService.insertProduct(product);
       await loadProducts();
+      CloudSyncService().autoBackupIfLoggedIn();
       return true;
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
@@ -141,7 +143,10 @@ class ProductProvider with ChangeNotifier {
   Future<bool> updateProduct(ProductModel product) async {
     try {
       final success = await _productService.updateProduct(product);
-      if (success) await loadProducts();
+      if (success) {
+        await loadProducts();
+        CloudSyncService().autoBackupIfLoggedIn();
+      }
       return success;
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');

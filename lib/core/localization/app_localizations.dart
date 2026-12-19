@@ -11,7 +11,7 @@ class AppLocalizations {
 
   static final Map<String, Map<String, String>> _localizedValues = {
     'en': {
-      'app_name': 'StockMaster Pro',
+      'app_name': 'Stockly',
       'dashboard': 'Dashboard',
       'products': 'Products',
       'categories': 'Categories',

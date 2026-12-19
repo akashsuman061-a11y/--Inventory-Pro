@@ -166,6 +166,7 @@ class _SupplierPaymentDialogState extends State<SupplierPaymentDialog> {
     final suppliers = Provider.of<SupplierProvider>(context).suppliers;
     final purchases = Provider.of<PurchaseProvider>(context).purchases;
     final symbol = Provider.of<SettingsProvider>(context).currencySymbol;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final mediaQuery = MediaQuery.of(context);
 
     if (_selectedSupplier == null && suppliers.isNotEmpty) {
@@ -325,17 +326,32 @@ class _SupplierPaymentDialogState extends State<SupplierPaymentDialog> {
                           margin: const EdgeInsets.only(bottom: 12),
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: AppColors.warningBg,
+                            color: isDark ? Colors.amber.shade900.withValues(alpha: 0.25) : AppColors.warningBg,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
+                            border: Border.all(color: isDark ? Colors.amber.shade700.withValues(alpha: 0.5) : AppColors.warning.withValues(alpha: 0.4)),
                           ),
                           child: Row(
                             children: [
                               Expanded(
-                                child: Text('Purchase #${_selectedPurchase!.purchaseNumber} Due:', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12), overflow: TextOverflow.ellipsis),
+                                child: Text(
+                                  'Purchase #${_selectedPurchase!.purchaseNumber} Due:',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                    color: isDark ? Colors.amber.shade200 : Colors.brown.shade900,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                               const SizedBox(width: 8),
-                              Text(Formatters.currency(_selectedPurchase!.dueAmount, symbol: symbol), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.danger)),
+                              Text(
+                                Formatters.currency(_selectedPurchase!.dueAmount, symbol: symbol),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 13.5,
+                                  color: isDark ? Colors.amber.shade300 : AppColors.danger,
+                                ),
+                              ),
                             ],
                           ),
                         ),

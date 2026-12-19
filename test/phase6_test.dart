@@ -5,14 +5,10 @@ import 'package:ims/models/product_model.dart';
 import 'package:ims/services/batch_service.dart';
 import 'package:ims/services/product_service.dart';
 import 'package:ims/services/stock_service.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'support/test_database.dart';
 
 void main() {
-  setUpAll(() {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-  });
+  setUpAll(initializeTestDatabase);
 
   group('Phase 6 Advanced Inventory & Expiry Management Test Suite', () {
     final stockService = StockService();

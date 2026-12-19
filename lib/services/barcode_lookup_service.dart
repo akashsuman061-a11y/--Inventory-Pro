@@ -56,40 +56,64 @@ class BarcodeLookupService {
     final code = rawBarcode.trim();
     if (code.isEmpty) return null;
 
-    debugPrint('[BarcodeLookupService] Starting multi-API lookup for barcode: $code');
+    debugPrint(
+        '[BarcodeLookupService] Starting multi-API lookup for barcode: $code');
 
-    // 1. Go-UPC API (if API key is provided)
+    final lookups = <Future<OnlineProductResult?> Function()>[];
+
     if (_goUpcApiKey != null && _goUpcApiKey!.isNotEmpty) {
-      final goUpcResult = await _lookupGoUpc(code);
-      if (goUpcResult != null && goUpcResult.isValid) {
-        debugPrint('[BarcodeLookupService] Successfully found via Go-UPC');
-        return goUpcResult;
+      lookups.add(() => _lookupGoUpc(code));
+    }
+    lookups.add(() => _lookupUpcItemDb(code));
+    lookups.add(() => _lookupOpenProductsFacts(code));
+    lookups.add(() => _lookupOpenFoodFacts(code));
+
+    OnlineProductResult? bestResult;
+    for (final lookup in lookups) {
+      final result = await lookup();
+      if (result == null || !result.isValid) continue;
+
+      bestResult =
+          bestResult == null ? result : _mergeResults(bestResult, result);
+      if (bestResult.imageUrl?.trim().isNotEmpty ?? false) {
+        debugPrint(
+            '[BarcodeLookupService] Found product details via ${bestResult.source}');
+        return bestResult;
       }
     }
 
-    // 2. UPCitemdb API (General retail, electronics, cosmetics, etc.)
-    final upcResult = await _lookupUpcItemDb(code);
-    if (upcResult != null && upcResult.isValid) {
-      debugPrint('[BarcodeLookupService] Successfully found via UPCitemdb');
-      return upcResult;
+    if (bestResult != null) {
+      debugPrint(
+          '[BarcodeLookupService] Found product details without an image for barcode: $code');
+      return bestResult;
     }
 
-    // 3. Open Products Facts API (General consumer goods, hardware, apparel, etc.)
-    final opfResult = await _lookupOpenProductsFacts(code);
-    if (opfResult != null && opfResult.isValid) {
-      debugPrint('[BarcodeLookupService] Successfully found via Open Products Facts');
-      return opfResult;
-    }
-
-    // 4. Open Food Facts API (Food, beverages, grocery, etc.)
-    final offResult = await _lookupOpenFoodFacts(code);
-    if (offResult != null && offResult.isValid) {
-      debugPrint('[BarcodeLookupService] Successfully found via Open Food Facts');
-      return offResult;
-    }
-
-    debugPrint('[BarcodeLookupService] No online provider found product for barcode: $code');
+    debugPrint(
+        '[BarcodeLookupService] No online provider found product for barcode: $code');
     return null;
+  }
+
+  static OnlineProductResult _mergeResults(
+    OnlineProductResult preferred,
+    OnlineProductResult fallback,
+  ) {
+    final usedFallbackImage =
+        preferred.imageUrl == null && fallback.imageUrl != null;
+    return OnlineProductResult(
+      barcode: preferred.barcode,
+      name: preferred.name ?? fallback.name,
+      brand: preferred.brand ?? fallback.brand,
+      category: preferred.category ?? fallback.category,
+      description: preferred.description ?? fallback.description,
+      manufacturer: preferred.manufacturer ?? fallback.manufacturer,
+      packaging: preferred.packaging ?? fallback.packaging,
+      weightSize: preferred.weightSize ?? fallback.weightSize,
+      unit: preferred.unit ?? fallback.unit,
+      imageUrl: preferred.imageUrl ?? fallback.imageUrl,
+      source: usedFallbackImage
+          ? '${preferred.source} + ${fallback.source}'
+          : preferred.source,
+    );
   }
 
   // ── 1. Go-UPC API ──
@@ -119,8 +143,10 @@ class BarcodeLookupService {
         manufacturer: _firstNonEmpty([product['manufacturer']]),
         packaging: _firstNonEmpty([product['packaging']]),
         weightSize: _firstNonEmpty([product['size'], product['weight']]),
-        unit: inferUnitFromText(name, product['size']?.toString(), product['description']?.toString()),
-        imageUrl: _firstNonEmpty([product['imageUrl'], product['image']]),
+        unit: inferUnitFromText(name, product['size']?.toString(),
+            product['description']?.toString()),
+        imageUrl: _normalizeImageUrl(
+            _firstNonEmpty([product['imageUrl'], product['image']])),
         source: 'Go-UPC',
       );
     } catch (e) {
@@ -132,13 +158,16 @@ class BarcodeLookupService {
   // ── 2. UPCitemdb API ──
   static Future<OnlineProductResult?> _lookupUpcItemDb(String code) async {
     try {
-      final uri = Uri.parse('https://api.upcitemdb.com/prod/trial/lookup?upc=$code');
+      final uri =
+          Uri.parse('https://api.upcitemdb.com/prod/trial/lookup?upc=$code');
       final response = await http.get(uri, headers: _headers).timeout(_timeout);
       if (response.statusCode != 200) return null;
 
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final items = data['items'];
-      if (items is! List || items.isEmpty || items.first is! Map<String, dynamic>) {
+      if (items is! List ||
+          items.isEmpty ||
+          items.first is! Map<String, dynamic>) {
         return null;
       }
 
@@ -147,7 +176,9 @@ class BarcodeLookupService {
       if (name == null) return null;
 
       final images = item['images'];
-      final imageUrl = (images is List && images.isNotEmpty) ? images.first?.toString() : null;
+      final imageUrl = (images is List && images.isNotEmpty)
+          ? images.first?.toString()
+          : null;
 
       return OnlineProductResult(
         barcode: code,
@@ -157,8 +188,9 @@ class BarcodeLookupService {
         description: _firstNonEmpty([item['description']]),
         manufacturer: _firstNonEmpty([item['publisher'], item['brand']]),
         weightSize: _firstNonEmpty([item['size'], item['weight']]),
-        unit: inferUnitFromText(name, item['size']?.toString(), item['description']?.toString()),
-        imageUrl: imageUrl,
+        unit: inferUnitFromText(
+            name, item['size']?.toString(), item['description']?.toString()),
+        imageUrl: _normalizeImageUrl(imageUrl),
         source: 'UPCitemdb',
       );
     } catch (e) {
@@ -168,9 +200,11 @@ class BarcodeLookupService {
   }
 
   // ── 3. Open Products Facts API ──
-  static Future<OnlineProductResult?> _lookupOpenProductsFacts(String code) async {
+  static Future<OnlineProductResult?> _lookupOpenProductsFacts(
+      String code) async {
     try {
-      final uri = Uri.parse('https://world.openproductsfacts.org/api/v2/product/$code.json');
+      final uri = Uri.parse(
+          'https://world.openproductsfacts.org/api/v2/product/$code.json');
       final response = await http.get(uri, headers: _headers).timeout(_timeout);
       if (response.statusCode != 200) return null;
 
@@ -180,20 +214,25 @@ class BarcodeLookupService {
       }
 
       final product = data['product'] as Map<String, dynamic>;
-      final name = _firstNonEmpty([product['product_name'], product['product_name_en']]);
+      final name =
+          _firstNonEmpty([product['product_name'], product['product_name_en']]);
       if (name == null) return null;
 
       return OnlineProductResult(
         barcode: code,
         name: name,
         brand: _firstNonEmpty([product['brands']]),
-        category: _firstNonEmpty([product['categories']])?.split(',').first.trim(),
+        category:
+            _firstNonEmpty([product['categories']])?.split(',').first.trim(),
         description: _firstNonEmpty([product['generic_name']]),
-        manufacturer: _firstNonEmpty([product['manufacturing_places'], product['brands']]),
+        manufacturer: _firstNonEmpty(
+            [product['manufacturing_places'], product['brands']]),
         packaging: _firstNonEmpty([product['packaging']]),
         weightSize: _firstNonEmpty([product['quantity']]),
-        unit: inferUnitFromText(name, product['quantity']?.toString(), product['generic_name']?.toString()),
-        imageUrl: _firstNonEmpty([product['image_front_url'], product['image_url']]),
+        unit: inferUnitFromText(name, product['quantity']?.toString(),
+            product['generic_name']?.toString()),
+        imageUrl: _normalizeImageUrl(
+            _firstNonEmpty([product['image_front_url'], product['image_url']])),
         source: 'Open Products Facts',
       );
     } catch (e) {
@@ -205,7 +244,8 @@ class BarcodeLookupService {
   // ── 4. Open Food Facts API ──
   static Future<OnlineProductResult?> _lookupOpenFoodFacts(String code) async {
     try {
-      final uri = Uri.parse('https://world.openfoodfacts.org/api/v2/product/$code.json');
+      final uri = Uri.parse(
+          'https://world.openfoodfacts.org/api/v2/product/$code.json');
       final response = await http.get(uri, headers: _headers).timeout(_timeout);
       if (response.statusCode != 200) return null;
 
@@ -215,20 +255,29 @@ class BarcodeLookupService {
       }
 
       final product = data['product'] as Map<String, dynamic>;
-      final name = _firstNonEmpty([product['product_name'], product['product_name_en'], product['generic_name']]);
+      final name = _firstNonEmpty([
+        product['product_name'],
+        product['product_name_en'],
+        product['generic_name']
+      ]);
       if (name == null) return null;
 
       return OnlineProductResult(
         barcode: code,
         name: name,
         brand: _firstNonEmpty([product['brands']]),
-        category: _firstNonEmpty([product['categories']])?.split(',').first.trim(),
-        description: _firstNonEmpty([product['generic_name'], product['ingredients_text']]),
-        manufacturer: _firstNonEmpty([product['manufacturing_places'], product['brands']]),
+        category:
+            _firstNonEmpty([product['categories']])?.split(',').first.trim(),
+        description: _firstNonEmpty(
+            [product['generic_name'], product['ingredients_text']]),
+        manufacturer: _firstNonEmpty(
+            [product['manufacturing_places'], product['brands']]),
         packaging: _firstNonEmpty([product['packaging']]),
         weightSize: _firstNonEmpty([product['quantity']]),
-        unit: inferUnitFromText(name, product['quantity']?.toString(), product['generic_name']?.toString()),
-        imageUrl: _firstNonEmpty([product['image_front_url'], product['image_url']]),
+        unit: inferUnitFromText(name, product['quantity']?.toString(),
+            product['generic_name']?.toString()),
+        imageUrl: _normalizeImageUrl(
+            _firstNonEmpty([product['image_front_url'], product['image_url']])),
         source: 'Open Food Facts',
       );
     } catch (e) {
@@ -246,15 +295,29 @@ class BarcodeLookupService {
     return null;
   }
 
+  static String? _normalizeImageUrl(String? value) {
+    if (value == null) return null;
+    if (value.startsWith('//')) return 'https:$value';
+
+    final uri = Uri.tryParse(value);
+    if (uri == null || uri.host.isEmpty) return null;
+    if (uri.scheme == 'http') return uri.replace(scheme: 'https').toString();
+    return uri.scheme == 'https' ? uri.toString() : null;
+  }
+
   /// Smart unit detection from product name, quantity string, or description.
-  static String inferUnitFromText(String? name, String? quantity, String? description) {
-    final combined = '${name ?? ""} ${quantity ?? ""} ${description ?? ""}'.toLowerCase();
+  static String inferUnitFromText(
+      String? name, String? quantity, String? description) {
+    final combined =
+        '${name ?? ""} ${quantity ?? ""} ${description ?? ""}'.toLowerCase();
     if (combined.trim().isEmpty) return 'pcs';
 
-    if (RegExp(r'\b\d+(\.\d+)?\s*(kg|kilo|kilogram|k\.g)\b').hasMatch(combined)) {
+    if (RegExp(r'\b\d+(\.\d+)?\s*(kg|kilo|kilogram|k\.g)\b')
+        .hasMatch(combined)) {
       return 'kg';
     }
-    if (RegExp(r'\b\d+(\.\d+)?\s*(l|ltr|liter|litre|l\.)\b').hasMatch(combined)) {
+    if (RegExp(r'\b\d+(\.\d+)?\s*(l|ltr|liter|litre|l\.)\b')
+        .hasMatch(combined)) {
       return 'L';
     }
     if (RegExp(r'\b\d+(\.\d+)?\s*(ml|m\.l|milliliter)\b').hasMatch(combined)) {
@@ -263,7 +326,8 @@ class BarcodeLookupService {
     if (RegExp(r'\b\d+(\.\d+)?\s*(g|gm|gram|grams)\b').hasMatch(combined)) {
       return 'g';
     }
-    if (RegExp(r'\b(pkt|pack|packet|pouch|pouches|pkts)\b').hasMatch(combined)) {
+    if (RegExp(r'\b(pkt|pack|packet|pouch|pouches|pkts)\b')
+        .hasMatch(combined)) {
       return 'pkt';
     }
     if (RegExp(r'\b(box|carton|ctn|boxes)\b').hasMatch(combined)) {

@@ -8,14 +8,10 @@ import 'package:ims/services/discount_service.dart';
 import 'package:ims/services/product_service.dart';
 import 'package:ims/services/report_service.dart';
 import 'package:ims/services/sale_service.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'support/test_database.dart';
 
 void main() {
-  setUpAll(() {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-  });
+  setUpAll(initializeTestDatabase);
 
   group('Phase 8 Advanced Discounts & GST Calculator Test Suite', () {
     final discountService = DiscountService();

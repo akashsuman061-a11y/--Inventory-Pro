@@ -61,6 +61,11 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> with Ticker
   bool _isPaused = false;
   bool _isTorchOn = false;
   String? _lastScannedBarcode;
+
+  // Same code held in front of the camera counts only once.
+  String? _seenCode;
+  DateTime _seenAt = DateTime(0);
+  static const _repeatGap = Duration(seconds: 2);
   final List<ScanHistoryItem> _scanHistory = [];
 
   // visual state
@@ -285,7 +290,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> with Ticker
   }
 
   void _onDetectBarcode(BarcodeCapture capture) {
-    if (_isProcessingScan || _isPaused) return;
+    if (_isPaused) return;
 
     final barcodes = capture.barcodes;
     if (barcodes.isEmpty) return;
@@ -293,7 +298,14 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> with Ticker
     for (final barcode in barcodes) {
       final String? rawCode = barcode.rawValue ?? barcode.displayValue;
       if (rawCode != null && rawCode.trim().isNotEmpty) {
-        _handleBarcodeLookup(rawCode.trim());
+        final code = rawCode.trim();
+        final now = DateTime.now();
+        final repeat = code == _seenCode && now.difference(_seenAt) < _repeatGap;
+        _seenCode = code;
+        _seenAt = now;
+        // Ignore scans while a dialog or sheet is covering the scanner.
+        final covered = !(ModalRoute.of(context)?.isCurrent ?? true);
+        if (!repeat && !covered && !_isProcessingScan) _handleBarcodeLookup(code);
         break;
       }
     }
@@ -336,8 +348,6 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> with Ticker
     }
     return const Icon(Icons.inventory_2, color: AppColors.primary, size: 30);
   }
-
-  bool _isDark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
 
   Widget _infoTile(String label, String value, {Color? color}) {
     return Container(
@@ -1071,6 +1081,26 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> with Ticker
     );
   }
 
+  Widget _roundButton(IconData icon, String label, VoidCallback onTap, {bool active = false}) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton.filled(
+          tooltip: label,
+          iconSize: 26,
+          padding: const EdgeInsets.all(13),
+          style: IconButton.styleFrom(
+            backgroundColor: active ? const Color(0xFFFDE047) : Colors.white.withValues(alpha: 0.14),
+            foregroundColor: active ? Colors.black : Colors.white,
+          ),
+          icon: Icon(icon),
+          onPressed: onTap,
+        ),
+        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+      ],
+    );
+  }
+
   Widget _buildDock(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     return Positioned(
@@ -1085,6 +1115,18 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> with Ticker
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (bottomInset == 0) ...[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    _roundButton(_isTorchOn ? Icons.flash_on : Icons.flash_off, 'Torch', _toggleTorch, active: _isTorchOn),
+                    _roundButton(_isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded, _isPaused ? 'Resume' : 'Pause',
+                            () => setState(() => _isPaused = !_isPaused), active: _isPaused),
+                    _roundButton(Icons.cameraswitch_rounded, 'Flip', () => _controller.switchCamera()),
+                  ],
+                ),
+                const SizedBox(height: 8),
+              ],
               Row(
                 children: [
                   Container(
@@ -1168,27 +1210,12 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> with Ticker
             ),
           ),
         ),
-        title: Text('Barcode Scanner (${widget.mode.toUpperCase()})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
+        title: Text('Scan Barcode', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
         actions: [
           IconButton(
             icon: const Icon(Icons.list_alt),
             tooltip: 'Select Product Manually',
             onPressed: _showQuickSelectProductSheet,
-          ),
-          IconButton(
-            icon: Icon(_isPaused ? Icons.play_arrow : Icons.pause),
-            tooltip: _isPaused ? 'Resume Scanner' : 'Pause Scanner',
-            onPressed: () => setState(() => _isPaused = !_isPaused),
-          ),
-          IconButton(
-            icon: Icon(_isTorchOn ? Icons.flash_on : Icons.flash_off, color: _isTorchOn ? const Color(0xFFFDE047) : Colors.white),
-            tooltip: 'Toggle Flashlight',
-            onPressed: _toggleTorch,
-          ),
-          IconButton(
-            icon: const Icon(Icons.cameraswitch),
-            tooltip: 'Switch Camera',
-            onPressed: () => _controller.switchCamera(),
           ),
           IconButton(
             icon: Badge(
@@ -1204,9 +1231,9 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> with Ticker
       body: LayoutBuilder(builder: (context, c) {
         final w = c.maxWidth;
         final h = c.maxHeight;
-        final fw = math.min(w * 0.78, 320.0);
+        final fw = math.min(math.min(w * 0.78, 320.0), h * 0.38);
         final fh = fw * 0.82;
-        final center = Offset(w / 2, h * 0.40);
+        final center = Offset(w / 2, h * 0.36);
         final hole = Rect.fromCenter(center: center, width: fw, height: fh);
 
         return Stack(

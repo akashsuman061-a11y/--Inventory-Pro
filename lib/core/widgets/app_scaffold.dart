@@ -256,7 +256,7 @@ class _AppScaffoldState extends State<AppScaffold> {
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    'StockMaster Pro',
+                    'Stockly',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 22,

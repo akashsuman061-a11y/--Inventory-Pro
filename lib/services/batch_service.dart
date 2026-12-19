@@ -89,7 +89,34 @@ class BatchService {
 
   Future<void> deductFifoStock(int productId, double quantityNeeded, [DatabaseExecutor? executor]) async {
     final db = executor ?? await _dbHelper.database;
-    final batches = await getEligibleBatchesForSale(productId, db);
+    var batches = await getEligibleBatchesForSale(productId, db);
+
+    if (batches.isEmpty) {
+      final prodRows = await db.query('products', where: 'id = ?', whereArgs: [productId]);
+      if (prodRows.isNotEmpty) {
+        final currentStock = (prodRows.first['current_stock'] as num? ?? 0.0).toDouble();
+        final purchasePrice = (prodRows.first['purchase_price'] as num? ?? 0.0).toDouble();
+        final sellingPrice = (prodRows.first['selling_price'] as num? ?? 0.0).toDouble();
+        final now = DateTime.now().toIso8601String();
+
+        if (currentStock > 0) {
+          await db.insert('product_batches', {
+            'product_id': productId,
+            'batch_number': 'DEFAULT-BATCH',
+            'manufacturing_date': null,
+            'expiry_date': null,
+            'purchase_price': purchasePrice,
+            'wholesale_price': sellingPrice * 0.9,
+            'retail_price': sellingPrice,
+            'available_quantity': currentStock,
+            'status': 'active',
+            'created_at': now,
+            'updated_at': now,
+          });
+          batches = await getEligibleBatchesForSale(productId, db);
+        }
+      }
+    }
 
     double remainingToDeduct = quantityNeeded;
     final now = DateTime.now().toIso8601String();

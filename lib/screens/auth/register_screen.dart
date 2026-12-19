@@ -69,7 +69,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
+          child: _Entrance(child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 490),
             child: Container(
               padding: const EdgeInsets.all(28),
@@ -84,12 +84,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 boxShadow: isDark
                     ? null
                     : [
-                        BoxShadow(
-                          color: primary.withValues(alpha: 0.06),
-                          blurRadius: 28,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
+                  BoxShadow(
+                    color: primary.withValues(alpha: 0.06),
+                    blurRadius: 28,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
               ),
               child: Form(
                 key: _formKey,
@@ -209,7 +209,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ? Icons.visibility_off_rounded
                               : Icons.visibility_rounded),
                           onPressed: () => setState(
-                              () => _obscurePassword = !_obscurePassword),
+                                  () => _obscurePassword = !_obscurePassword),
                         ),
                       ),
                       validator: (val) {
@@ -250,26 +250,50 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         onPressed: auth.isLoading ? null : _handleRegister,
                         child: auth.isLoading
                             ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                    color: Colors.white, strokeWidth: 2),
-                              )
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                              color: Colors.white, strokeWidth: 2),
+                        )
                             : const Text(
-                                'Complete Registration',
-                                style: TextStyle(
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.white,
-                                ),
-                              ),
+                          'Complete Registration',
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-          ),
+          )),
+        ),
+      ),
+    );
+  }
+}
+
+/// Soft fade + slide-up when the screen opens
+class _Entrance extends StatelessWidget {
+  const _Entrance({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 800),
+      curve: Curves.easeOutCubic,
+      child: child,
+      builder: (_, v, c) => Opacity(
+        opacity: v,
+        child: Transform.translate(
+          offset: Offset(0, 40 * (1 - v)),
+          child: Transform.scale(scale: 0.96 + 0.04 * v, child: c),
         ),
       ),
     );

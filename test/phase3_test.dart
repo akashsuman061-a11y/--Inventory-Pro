@@ -1,14 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ims/core/database/database_helper.dart';
 import 'package:ims/services/report_service.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'support/test_database.dart';
 
 void main() {
-  setUpAll(() {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-  });
+  setUpAll(initializeTestDatabase);
 
   group('Phase 3 Dashboard Analytics & Queries Test Suite', () {
     final reportService = ReportService();

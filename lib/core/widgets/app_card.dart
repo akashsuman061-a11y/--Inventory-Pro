@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-class AppCard extends StatelessWidget {
+class AppCard extends StatefulWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
   final VoidCallback? onTap;
@@ -15,56 +15,50 @@ class AppCard extends StatelessWidget {
     this.onTap,
     this.backgroundColor,
     this.borderSide,
-    this.borderRadius = 20.0,
+    this.borderRadius = 24.0,
   });
+
+  @override
+  State<AppCard> createState() => _AppCardState();
+}
+
+class _AppCardState extends State<AppCard> {
+  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final primary = theme.colorScheme.primary;
+    final radius = BorderRadius.circular(widget.borderRadius);
+    final still = MediaQuery.disableAnimationsOf(context);
 
-    final effectiveBorder = borderSide ??
-        BorderSide(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.08)
-              : primary.withValues(alpha: 0.09),
-          width: 1,
+    // Soft tinted surface: no shadow, and a border only when one is passed in
+    final background = widget.backgroundColor ??
+        Color.alphaBlend(
+          primary.withValues(alpha: isDark ? 0.08 : 0.045),
+          isDark ? theme.cardColor : Colors.white,
         );
 
-    final effectiveBg =
-        backgroundColor ?? (isDark ? theme.cardColor : Colors.white);
-
-    return Container(
-      decoration: BoxDecoration(
-        color: effectiveBg,
-        borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.fromBorderSide(effectiveBorder),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: primary.withValues(alpha: 0.04),
-                  blurRadius: 20,
-                  offset: const Offset(0, 6),
-                ),
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.025),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-      ),
+    return AnimatedScale(
+      scale: _pressed && !still ? 0.97 : 1,
+      duration: const Duration(milliseconds: 140),
+      curve: Curves.easeOutCubic,
       child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(borderRadius),
+        color: background,
         clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: widget.borderSide ?? BorderSide.none,
+        ),
         child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(borderRadius),
+          onTap: widget.onTap,
+          onHighlightChanged: widget.onTap == null
+              ? null
+              : (value) => setState(() => _pressed = value),
           child: Padding(
-            padding: padding ?? const EdgeInsets.all(18.0),
-            child: child,
+            padding: widget.padding ?? const EdgeInsets.all(16),
+            child: widget.child,
           ),
         ),
       ),

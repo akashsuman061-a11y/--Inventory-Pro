@@ -102,7 +102,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       currentRoute: AppRoutes.profile,
       title: 'User Profile & Security',
       body: SingleChildScrollView(
-        child: Column(
+        child: _Entrance(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // ── 2026 Hero Profile Banner ──
@@ -266,9 +266,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 prefixIcon: Icon(Icons.person_outline_rounded),
                               ),
                               validator: (val) =>
-                                  val == null || val.trim().isEmpty
-                                      ? 'Enter name'
-                                      : null,
+                              val == null || val.trim().isEmpty
+                                  ? 'Enter name'
+                                  : null,
                             ),
                             const SizedBox(height: 14),
                             TextFormField(
@@ -279,9 +279,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 prefixIcon: Icon(Icons.email_outlined),
                               ),
                               validator: (val) =>
-                                  val == null || val.trim().isEmpty
-                                      ? 'Enter email'
-                                      : null,
+                              val == null || val.trim().isEmpty
+                                  ? 'Enter email'
+                                  : null,
                             ),
                             const SizedBox(height: 14),
                             TextFormField(
@@ -376,9 +376,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 prefixIcon: Icon(Icons.lock_clock_outlined),
                               ),
                               validator: (val) =>
-                                  val != _newPasswordController.text
-                                      ? 'Passwords do not match'
-                                      : null,
+                              val != _newPasswordController.text
+                                  ? 'Passwords do not match'
+                                  : null,
                             ),
                             const SizedBox(height: 22),
                             SizedBox(
@@ -386,10 +386,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               height: 48,
                               child: ElevatedButton.icon(
                                 icon:
-                                    const Icon(Icons.vpn_key_rounded, size: 18),
+                                const Icon(Icons.vpn_key_rounded, size: 18),
                                 label: const Text('Update Password'),
                                 onPressed:
-                                    auth.isLoading ? null : _changePassword,
+                                auth.isLoading ? null : _changePassword,
                               ),
                             ),
                           ],
@@ -401,6 +401,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
             ),
           ],
+        )),
+      ),
+    );
+  }
+}
+
+/// Soft fade + slide-up when the screen opens
+class _Entrance extends StatelessWidget {
+  const _Entrance({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 800),
+      curve: Curves.easeOutCubic,
+      child: child,
+      builder: (_, v, c) => Opacity(
+        opacity: v,
+        child: Transform.translate(
+          offset: Offset(0, 40 * (1 - v)),
+          child: Transform.scale(scale: 0.96 + 0.04 * v, child: c),
         ),
       ),
     );

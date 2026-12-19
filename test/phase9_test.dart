@@ -6,14 +6,10 @@ import 'package:ims/models/sale_model.dart';
 import 'package:ims/services/customer_service.dart';
 import 'package:ims/services/product_service.dart';
 import 'package:ims/services/sale_service.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'support/test_database.dart';
 
 void main() {
-  setUpAll(() {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-  });
+  setUpAll(initializeTestDatabase);
 
   group('Phase 9 Advanced Customer Management & Udhaar Khata Test Suite', () {
     final customerService = CustomerService();

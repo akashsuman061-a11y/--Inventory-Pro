@@ -1580,7 +1580,7 @@ class _KpiDrillDownSheetState extends State<_KpiDrillDownSheet> {
           if (_statusFilter == 'active') items = items.where((p) => p.status == 'active').toList();
           if (_statusFilter == 'inactive') items = items.where((p) => p.status != 'active').toList();
           if (query.isNotEmpty) {
-            items = items.where((p) => p.name.toLowerCase().contains(query) || (p.sku?.toLowerCase().contains(query) ?? false)).toList();
+            items = items.where((p) => p.name.toLowerCase().contains(query) || p.sku.toLowerCase().contains(query)).toList();
           }
 
           if (items.isEmpty) {
@@ -1595,7 +1595,7 @@ class _KpiDrillDownSheetState extends State<_KpiDrillDownSheet> {
               return ListTile(
                 leading: _productAvatar(p.imagePath),
                 title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text('SKU: ${p.sku ?? 'N/A'} | Stock: ${p.currentStock} ${p.unit}'),
+                subtitle: Text('SKU: ${p.sku} | Stock: ${p.currentStock} ${p.unit}'),
                 trailing: Text(Formatters.currency(p.sellingPrice, symbol: widget.symbol),
                     style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.success)),
               );

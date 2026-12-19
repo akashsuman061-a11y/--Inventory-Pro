@@ -1,3 +1,4 @@
+import 'package:sqflite/sqflite.dart';
 import '../core/database/database_helper.dart';
 
 class RestockRequestModel {
@@ -51,19 +52,37 @@ class RestockRequestModel {
 class RestockRequestService {
   final DatabaseHelper _dbHelper = DatabaseHelper.instance;
 
+  Future<void> _ensureTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS restock_requests (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        product_id INTEGER,
+        product_name TEXT,
+        requested_qty REAL NOT NULL,
+        status TEXT DEFAULT 'Pending',
+        requested_by INTEGER,
+        requested_by_name TEXT,
+        created_at TEXT
+      )
+    ''');
+  }
+
   Future<int> createRequest(RestockRequestModel request) async {
     final db = await _dbHelper.database;
+    await _ensureTable(db);
     return await db.insert('restock_requests', request.toMap());
   }
 
   Future<List<RestockRequestModel>> getRequests() async {
     final db = await _dbHelper.database;
+    await _ensureTable(db);
     final maps = await db.query('restock_requests', orderBy: 'id DESC');
     return maps.map((m) => RestockRequestModel.fromMap(m)).toList();
   }
 
   Future<void> updateStatus(int id, String status) async {
     final db = await _dbHelper.database;
+    await _ensureTable(db);
     await db.update('restock_requests', {'status': status}, where: 'id = ?', whereArgs: [id]);
   }
 }

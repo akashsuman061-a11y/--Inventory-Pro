@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../constants/app_colors.dart';
 import '../../providers/notification_provider.dart';
+import '../../routes/app_routes.dart';
 
 class NotificationBellIcon extends StatelessWidget {
   const NotificationBellIcon({super.key});
@@ -71,6 +72,8 @@ class NotificationSheet extends StatelessWidget {
         return Icons.broken_image_rounded;
       case 'restock_request':
         return Icons.move_to_inbox_rounded;
+      case 'purchase_due':
+        return Icons.account_balance_wallet_rounded;
       default:
         return Icons.notifications_active_rounded;
     }
@@ -84,6 +87,8 @@ class NotificationSheet extends StatelessWidget {
         return AppColors.warning;
       case 'damaged_stock':
         return Colors.deepOrange;
+      case 'purchase_due':
+        return AppColors.danger;
       default:
         return AppColors.primary;
     }
@@ -238,6 +243,10 @@ class NotificationSheet extends StatelessWidget {
                           onTap: () {
                             if (!item.isRead && item.id != null) {
                               notifProvider.markAsRead(item.id!);
+                            }
+                            if (item.type == 'purchase_due') {
+                              Navigator.pop(context);
+                              Navigator.pushNamed(context, AppRoutes.suppliers);
                             }
                           },
                         ),

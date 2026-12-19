@@ -12,6 +12,7 @@ class CustomerModel {
   final String customerType; // 'Regular', 'VIP', 'Wholesale', etc.
   final double openingBalance;
   final double creditLimit;
+  final double rewardPoints;
   final String? notes;
   final bool isActive;
   final double balance;
@@ -33,6 +34,7 @@ class CustomerModel {
     this.customerType = 'Regular',
     this.openingBalance = 0.0,
     this.creditLimit = 0.0,
+    this.rewardPoints = 0.0,
     this.notes,
     this.isActive = true,
     this.balance = 0.0,
@@ -59,6 +61,7 @@ class CustomerModel {
       'customer_type': customerType,
       'opening_balance': openingBalance,
       'credit_limit': creditLimit,
+      'reward_points': rewardPoints,
       'notes': notes,
       'is_active': isActive ? 1 : 0,
       'balance': balance,
@@ -83,6 +86,7 @@ class CustomerModel {
       customerType: map['customer_type'] as String? ?? 'Regular',
       openingBalance: (map['opening_balance'] as num? ?? 0.0).toDouble(),
       creditLimit: (map['credit_limit'] as num? ?? 0.0).toDouble(),
+      rewardPoints: (map['reward_points'] as num? ?? 0.0).toDouble(),
       notes: map['notes'] as String?,
       isActive: (map['is_active'] as int? ?? 1) == 1,
       balance: (map['balance'] as num? ?? 0.0).toDouble(),
@@ -106,6 +110,7 @@ class CustomerModel {
     String? customerType,
     double? openingBalance,
     double? creditLimit,
+    double? rewardPoints,
     String? notes,
     bool? isActive,
     double? balance,
@@ -127,6 +132,7 @@ class CustomerModel {
       customerType: customerType ?? this.customerType,
       openingBalance: openingBalance ?? this.openingBalance,
       creditLimit: creditLimit ?? this.creditLimit,
+      rewardPoints: rewardPoints ?? this.rewardPoints,
       notes: notes ?? this.notes,
       isActive: isActive ?? this.isActive,
       balance: balance ?? this.balance,

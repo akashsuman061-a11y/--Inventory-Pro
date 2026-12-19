@@ -312,8 +312,12 @@ class ReportService {
     final custResult = await db.rawQuery('SELECT COALESCE(SUM(balance), 0.0) as cnt FROM customers WHERE is_deleted = 0');
     final customerOutstanding = (custResult.first['cnt'] as num? ?? 0.0).toDouble();
 
-    final suppResult = await db.rawQuery('SELECT COALESCE(SUM(balance), 0.0) as cnt FROM suppliers WHERE is_deleted = 0 AND balance > 0');
-    final supplierOutstanding = (suppResult.first['cnt'] as num? ?? 0.0).toDouble();
+    final suppResult = await db.rawQuery('''
+      SELECT COALESCE(SUM(grand_total - paid_amount), 0.0) as supp_sum
+      FROM purchases
+      WHERE purchase_status != 'Cancelled' AND (grand_total - paid_amount) > 0.001
+    ''');
+    final supplierOutstanding = (suppResult.first['supp_sum'] as num? ?? 0.0).toDouble();
 
     // 8. Cash vs Digital Collection
     final cashResult = await db.rawQuery('''

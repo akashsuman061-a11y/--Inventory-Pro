@@ -53,7 +53,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<ReportProvider>(context, listen: false).loadDashboardData();
       Future.delayed(const Duration(milliseconds: 200), () {
         _loadExtraAdminData();
       });
@@ -407,7 +406,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   const SizedBox(height: 20),
                   Container(
                     padding:
-                        const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+                    const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(18),
@@ -487,7 +486,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 Flexible(
                   child: Text(label,
                       style:
-                          const TextStyle(color: Colors.white70, fontSize: 11.5),
+                      const TextStyle(color: Colors.white70, fontSize: 11.5),
                       overflow: TextOverflow.ellipsis),
                 ),
               ],
@@ -542,7 +541,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final primary = Theme.of(context).colorScheme.primary;
     final dark = _isDark(context);
     return SizedBox(
-      height: 42,
+      height: 48,
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
@@ -556,7 +555,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             padding: const EdgeInsets.only(right: 8),
             child: ChoiceChip(
               avatar: Icon(Icons.date_range_rounded,
-                  size: 16,
+                  size: 18,
                   color: custom
                       ? Colors.white
                       : (dark ? Colors.white70 : primary)),
@@ -565,19 +564,20 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               showCheckmark: false,
               selectedColor: primary,
               backgroundColor:
-                  dark ? AppColors.surfaceDark : Colors.white,
+              dark ? AppColors.surfaceDark : Colors.white,
               side: BorderSide(
                 color: custom
                     ? primary
                     : (dark ? Colors.white12 : AppColors.border),
+                width: 1.2,
               ),
               shape: const StadiumBorder(),
               labelStyle: TextStyle(
                 color: custom
                     ? Colors.white
                     : (dark ? Colors.white70 : AppColors.textPrimary),
-                fontWeight: custom ? FontWeight.bold : FontWeight.w600,
-                fontSize: 12.5,
+                fontWeight: custom ? FontWeight.bold : FontWeight.w700,
+                fontSize: 13.5,
               ),
               onSelected: (_) => _selectCustomDateRange(context, report),
             ),
@@ -604,14 +604,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           color: isSelected
               ? primary
               : (dark ? Colors.white12 : AppColors.border),
+          width: 1.2,
         ),
         shape: const StadiumBorder(),
         labelStyle: TextStyle(
           color: isSelected
               ? Colors.white
               : (dark ? Colors.white70 : AppColors.textPrimary),
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-          fontSize: 12.5,
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.w700,
+          fontSize: 13.5,
         ),
         onSelected: (selected) {
           if (selected) report.setDateFilter(filter);
@@ -726,8 +727,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     ];
 
     return LayoutBuilder(builder: (context, c) {
-      final w = c.maxWidth;
-      final cols = w >= 1100 ? 4 : (w >= 700 ? 3 : 2);
       return Consumer<SupplierProvider>(
         builder: (context, supplierProvider, _) {
           final totalSuppliers =
@@ -735,12 +734,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           return GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: cols,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              mainAxisExtent: 128,
-            ),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 240, crossAxisSpacing: 10, mainAxisSpacing: 10, mainAxisExtent: 94),
+            padding: EdgeInsets.zero,
             itemCount: cards.length,
             itemBuilder: (context, i) {
               final kpi = cards[i];
@@ -761,55 +756,23 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _kpiCard(
       BuildContext context, _AdminKpi k, double value, String symbol) {
-    final muted = _muted(context);
-    return _card(
-      context,
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(color: k.color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(18)),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: k.color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(k.icon, color: k.color, size: 18),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  k.title,
-                  style: TextStyle(
-                      color: muted, fontSize: 11.5, fontWeight: FontWeight.w600),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: _CountUp(
-              value: value,
-              format: (v) => k.isCount
-                  ? '${v.toInt()}'
-                  : Formatters.currency(v, symbol: symbol),
-              style: TextStyle(
-                  fontSize: 22, fontWeight: FontWeight.w800, color: k.color),
+          Icon(k.icon, color: k.color, size: 26),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _CountUp(value: value, format: (v) => k.isCount ? '${v.toInt()}' : Formatters.currency(v, symbol: symbol), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: k.color))),
+                const SizedBox(height: 2),
+                Text(k.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, height: 1.15, fontWeight: FontWeight.w700, color: _muted(context))),
+              ],
             ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            k.sub,
-            style: TextStyle(color: muted, fontSize: 11),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
@@ -1605,52 +1568,32 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       _QuickAction('Staff Mgmt', Icons.manage_accounts_rounded, Colors.teal,
           AppRoutes.adminStaff),
     ];
-
-    return _card(
-      context,
-      child: Column(
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle(context, Icons.flash_on_rounded, 'Quick Actions',
-              color: primary),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final a in actions)
-                InkWell(
-                  onTap: () => Navigator.pushNamed(context, a.route),
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    width: 100,
-                    padding: const EdgeInsets.symmetric(
-                        vertical: 14, horizontal: 8),
-                    decoration: BoxDecoration(
-                      color: a.color.withValues(alpha: 0.11),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                          color: a.color.withValues(alpha: 0.30), width: 1),
+          for (final a in actions)
+            InkWell(
+              onTap: () => Navigator.pushNamed(context, a.route),
+              borderRadius: BorderRadius.circular(20),
+              child: SizedBox(
+                width: 86,
+                child: Column(
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(color: a.color.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(18)),
+                      child: Icon(a.icon, color: a.color, size: 26),
                     ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(a.icon, color: a.color, size: 28),
-                        const SizedBox(height: 8),
-                        Text(a.label,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 11.5,
-                                color: a.color),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis),
-                      ],
-                    ),
-                  ),
+                    const SizedBox(height: 6),
+                    Text(a.label, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                  ],
                 ),
-            ],
-          ),
+              ),
+            ),
         ],
       ),
     );
@@ -1664,28 +1607,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _card(BuildContext context,
       {required Widget child, EdgeInsets padding = const EdgeInsets.all(20)}) {
-    final dark = _isDark(context);
-    final primary = Theme.of(context).colorScheme.primary;
+    // Flat section: no outer box
     return Container(
       width: double.infinity,
       padding: padding,
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-            color: dark
-                ? Colors.white.withValues(alpha: 0.08)
-                : AppColors.border),
-        boxShadow: dark
-            ? null
-            : [
-                BoxShadow(
-                  color: primary.withValues(alpha: 0.04),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-      ),
       child: child,
     );
   }
@@ -2014,8 +1939,8 @@ class _KpiDrillDownSheetState extends State<_KpiDrillDownSheet> {
           if (query.isNotEmpty) {
             items = items
                 .where((p) =>
-                    p.name.toLowerCase().contains(query) ||
-                    (p.sku.toLowerCase().contains(query)))
+            p.name.toLowerCase().contains(query) ||
+                (p.sku.toLowerCase().contains(query)))
                 .toList();
           }
 
@@ -2066,8 +1991,8 @@ class _KpiDrillDownSheetState extends State<_KpiDrillDownSheet> {
           if (query.isNotEmpty) {
             items = items
                 .where((p) =>
-                    p.name.toLowerCase().contains(query) ||
-                    (p.sku.toLowerCase().contains(query)))
+            p.name.toLowerCase().contains(query) ||
+                (p.sku.toLowerCase().contains(query)))
                 .toList();
           }
           if (items.isEmpty) {
@@ -2237,9 +2162,9 @@ class _KpiDrillDownSheetState extends State<_KpiDrillDownSheet> {
           if (query.isNotEmpty) {
             items = items
                 .where((s) =>
-                    s.name.toLowerCase().contains(query) ||
-                    (s.companyName?.toLowerCase().contains(query) ?? false) ||
-                    (s.phone?.toLowerCase().contains(query) ?? false))
+            s.name.toLowerCase().contains(query) ||
+                (s.companyName?.toLowerCase().contains(query) ?? false) ||
+                (s.phone?.toLowerCase().contains(query) ?? false))
                 .toList();
           }
           if (items.isEmpty) {
@@ -2288,7 +2213,7 @@ class _KpiDrillDownSheetState extends State<_KpiDrillDownSheet> {
         : AppColors.success.withValues(alpha: 0.12);
     final fg = isWholesale ? Colors.purple.shade800 : AppColors.success;
     final icon =
-        isWholesale ? Icons.storefront_rounded : Icons.shopping_bag_rounded;
+    isWholesale ? Icons.storefront_rounded : Icons.shopping_bag_rounded;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),

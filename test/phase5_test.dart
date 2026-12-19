@@ -4,14 +4,10 @@ import 'package:ims/core/utils/barcode_utils.dart';
 import 'package:ims/models/product_model.dart';
 import 'package:ims/services/barcode_label_service.dart';
 import 'package:ims/services/product_service.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'support/test_database.dart';
 
 void main() {
-  setUpAll(() {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-  });
+  setUpAll(initializeTestDatabase);
 
   group('Phase 5 Advanced Barcode System & Label Generation Test Suite', () {
     final productService = ProductService();

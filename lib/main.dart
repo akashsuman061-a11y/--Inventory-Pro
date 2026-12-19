@@ -28,6 +28,8 @@ import 'providers/notification_provider.dart';
 import 'core/localization/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'routes/app_routes.dart';
+import 'firebase_options.dart';
+import 'services/cloud_sync_service.dart';
 
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/profile_screen.dart';
@@ -48,7 +50,6 @@ import 'screens/reports/reports_screen.dart';
 import 'screens/sales/sales_screen.dart';
 import 'screens/settings/settings_screen.dart';
 import 'screens/settings/staff_management_screen.dart';
-import 'screens/purchases/staff_receiving_screen.dart';
 import 'screens/suppliers/suppliers_screen.dart';
 
 void main() async {
@@ -62,7 +63,10 @@ void main() async {
   }
 
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    CloudSyncService().autoBackupIfLoggedIn();
   } catch (e) {
     debugPrint('Firebase initialization warning: $e');
   }
@@ -102,7 +106,7 @@ class StockMasterApp extends StatelessWidget {
               return MaterialApp(
                 title: AppConstants.appName,
                 debugShowCheckedModeBanner: false,
-                theme: themeProvider.getThemeData(context),
+                theme: AppTheme.getTheme(Brightness.light, themeProvider.primaryColor),
                 darkTheme: AppTheme.getTheme(Brightness.dark, themeProvider.primaryColor),
                 themeMode: themeProvider.themeMode,
                 locale: localizationProvider.locale,
@@ -138,7 +142,6 @@ class StockMasterApp extends StatelessWidget {
               AppRoutes.discountReports: (context) => const DiscountReportsScreen(),
               AppRoutes.gstReports: (context) => const GstReportsScreen(),
               AppRoutes.adminStaff: (context) => const StaffManagementScreen(),
-              AppRoutes.staffReceiving: (context) => const StaffReceivingScreen(),
             },
           );
             },

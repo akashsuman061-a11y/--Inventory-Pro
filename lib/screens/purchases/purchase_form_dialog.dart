@@ -170,21 +170,24 @@ class _PurchaseFormDialogState extends State<PurchaseFormDialog> {
   }
 
   void _addItemDialog() {
-    final products = Provider.of<ProductProvider>(context, listen: false).products;
+    final allProducts = Provider.of<ProductProvider>(context, listen: false).products;
+    final existingProductIds = _items.map((i) => i.productId).toSet();
+    final products = allProducts.where((p) => p.id != null && !existingProductIds.contains(p.id)).toList();
+
     final symbol = Provider.of<SettingsProvider>(context, listen: false).currencySymbol;
     if (products.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No products available. Add products first.'), backgroundColor: AppColors.warning),
+        const SnackBar(content: Text('All available products have already been added to this purchase order.'), backgroundColor: AppColors.warning),
       );
       return;
     }
 
-    ProductModel? selProd = products.first;
+    ProductModel? selProd = products.firstOrNull;
     final searchController = TextEditingController();
     final qtyController = TextEditingController(text: '10');
-    final priceController = TextEditingController(text: selProd.purchasePrice.toString());
+    final priceController = TextEditingController(text: (selProd?.purchasePrice ?? 0.0).toString());
     final discController = TextEditingController(text: '0.0');
-    final gstController = TextEditingController(text: selProd.gstRate.toString());
+    final gstController = TextEditingController(text: (selProd?.gstRate ?? 0.0).toString());
     final batchController = TextEditingController(text: 'BATCH-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}');
 
     showDialog(

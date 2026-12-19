@@ -3,8 +3,10 @@ import 'package:provider/provider.dart';
 import '../../components/app_layout.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../models/purchase_model.dart';
 import '../../providers/purchase_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../providers/supplier_provider.dart';
 import '../../routes/app_routes.dart';
 
 import 'purchase_details_screen.dart';
@@ -19,6 +21,9 @@ class PurchasesScreen extends StatefulWidget {
 }
 
 class _PurchasesScreenState extends State<PurchasesScreen> {
+  static const Color _royalIndigo = Color(0xFF1E1B4B);
+  static const Color _royalGold = Color(0xFFD97706);
+
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -27,375 +32,613 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     super.dispose();
   }
 
+  Color _statusColor(String status) {
+    switch (status) {
+      case 'Received':
+      case 'Paid':
+        return AppColors.success;
+      case 'Ordered':
+      case 'Partially Received':
+      case 'Partially Paid':
+        return AppColors.warning;
+      case 'Draft':
+        return Colors.blue;
+      case 'Unpaid':
+      case 'Cancelled':
+        return AppColors.danger;
+      default:
+        return AppColors.info;
+    }
+  }
+
+  IconData _statusSymbol(String status) {
+    switch (status) {
+      case 'Received':
+      case 'Paid':
+        return Icons.check_circle_rounded;
+      case 'Ordered':
+      case 'Partially Received':
+      case 'Partially Paid':
+        return Icons.hourglass_top_rounded;
+      case 'Draft':
+        return Icons.edit_note_rounded;
+      case 'Unpaid':
+        return Icons.account_balance_wallet_rounded;
+      case 'Cancelled':
+        return Icons.cancel_rounded;
+      default:
+        return Icons.info_outline_rounded;
+    }
+  }
+
   void _showNewPurchaseDialog(BuildContext context) {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const PurchaseFormDialog(),
-    );
-  }
-
-  Color _statusColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'received':
-      case 'paid':
-        return AppColors.success;
-      case 'partially received':
-      case 'partially paid':
-      case 'ordered':
-        return AppColors.warning;
-      case 'draft':
-      case 'unpaid':
-        return AppColors.info;
-      case 'cancelled':
-        return AppColors.danger;
-      default:
-        return AppColors.primary;
-    }
+      builder: (ctx) => const PurchaseFormDialog(),
+    ).then((_) {
+      if (mounted) {
+        Provider.of<PurchaseProvider>(context, listen: false).loadPurchases();
+        Provider.of<SupplierProvider>(context, listen: false).loadSuppliers();
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final purchaseProvider = Provider.of<PurchaseProvider>(context);
     final symbol = Provider.of<SettingsProvider>(context).currencySymbol;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final purchases = purchaseProvider.purchases;
     final totalPurchasesCount = purchases.length;
     final receivedCount = purchases.where((p) => p.isReceived).length;
-    final pendingCount = purchases.where((p) => p.isOrdered || p.isPartiallyReceived || p.isDraft).length;
-    final totalDue = purchases.where((p) => !p.isCancelled).fold<double>(0.0, (sum, p) => sum + p.dueAmount);
+    final pendingCount = purchases
+        .where((p) => p.isOrdered || p.isPartiallyReceived || p.isDraft)
+        .length;
+    final totalDue = purchases
+        .where((p) => !p.isCancelled)
+        .fold<double>(0.0, (sum, p) => sum + p.dueAmount);
+
+    final accentPrimary = isDark ? _royalGold : _royalIndigo;
 
     return AppLayout(
       currentRoute: AppRoutes.purchases,
       title: 'Purchase Management & Orders',
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.download_for_offline, color: AppColors.primary),
-          tooltip: 'Export Purchases CSV',
-          onPressed: () {
-            final csvStr = purchaseProvider.exportToCsv();
-            showDialog(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                title: const Text('Exported Purchase Data (CSV)'),
-                content: SizedBox(
-                  width: 500,
-                  child: TextField(
-                    controller: TextEditingController(text: csvStr),
-                    maxLines: 10,
-                    readOnly: true,
-                    decoration: const InputDecoration(border: OutlineInputBorder()),
+      actions: const [],
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: _royalIndigo,
+        foregroundColor: _royalGold,
+        elevation: 5,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: _royalGold, width: 1.1),
+        ),
+        onPressed: () => _showNewPurchaseDialog(context),
+        icon: const Icon(Icons.add_shopping_cart_rounded, size: 20),
+        label: const Text(
+          'New PO',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          await Provider.of<PurchaseProvider>(context, listen: false).loadPurchases();
+          await Provider.of<SupplierProvider>(context, listen: false).loadSuppliers();
+        },
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. Single Horizontal Scrollable Line for KPI Cards
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF141136), _royalIndigo],
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: _royalGold.withValues(alpha: 0.45),
+                    width: 1,
                   ),
                 ),
-                actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
-              ),
-            );
-          },
-        ),
-      ],
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        onPressed: () => _showNewPurchaseDialog(context),
-        icon: const Icon(Icons.add_shopping_cart),
-        label: const Text('New Purchase Order'),
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Metric Summary Cards
-          LayoutBuilder(builder: (ctx, c) {
-            final isMobile = c.maxWidth < 700;
-            return GridView.count(
-              crossAxisCount: isMobile ? 2 : 4,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              childAspectRatio: isMobile ? 1.8 : 2.2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              children: [
-                _kpiCard('Total Purchase Orders', '$totalPurchasesCount', Icons.shopping_bag, AppColors.primary),
-                _kpiCard('Received Orders', '$receivedCount', Icons.check_circle, AppColors.success),
-                _kpiCard('Pending / Ordered POs', '$pendingCount', Icons.pending_actions, AppColors.warning),
-                _kpiCard('Total Payable Due', Formatters.currency(totalDue, symbol: symbol), Icons.account_balance_wallet, AppColors.danger),
-              ],
-            );
-          }),
-          const SizedBox(height: 16),
-
-          // Search & Filter Header Card
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.35)),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: TextField(
-                      controller: _searchController,
-                      decoration: InputDecoration(
-                        hintText: 'Search purchase PO #, invoice #, or supplier name...',
-                        prefixIcon: const Icon(Icons.search),
-                        isDense: true,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _compactStatTile(
+                        'Total POs',
+                        '$totalPurchasesCount',
+                        Icons.shopping_bag_rounded,
+                        _royalGold,
                       ),
-                      onChanged: (val) => purchaseProvider.setSearchQuery(val),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 1,
-                    child: DropdownButtonFormField<String>(
-                      initialValue: purchaseProvider.statusFilter,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: 'Status Filter',
-                        isDense: true,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      const SizedBox(width: 8),
+                      _compactStatTile(
+                        'Received',
+                        '$receivedCount',
+                        Icons.check_circle_rounded,
+                        const Color(0xFF34D399),
                       ),
-                      items: const [
-                        DropdownMenuItem(value: 'All', child: Text('All Status', overflow: TextOverflow.ellipsis)),
-                        DropdownMenuItem(value: 'Draft', child: Text('Draft', overflow: TextOverflow.ellipsis)),
-                        DropdownMenuItem(value: 'Ordered', child: Text('Ordered', overflow: TextOverflow.ellipsis)),
-                        DropdownMenuItem(value: 'Partially Received', child: Text('Partially Recv', overflow: TextOverflow.ellipsis)),
-                        DropdownMenuItem(value: 'Received', child: Text('Received', overflow: TextOverflow.ellipsis)),
-                        DropdownMenuItem(value: 'Unpaid', child: Text('Unpaid', overflow: TextOverflow.ellipsis)),
-                        DropdownMenuItem(value: 'Cancelled', child: Text('Cancelled', overflow: TextOverflow.ellipsis)),
-                      ],
-                      onChanged: (val) {
-                        if (val != null) purchaseProvider.setStatusFilter(val);
-                      },
-                    ),
+                      const SizedBox(width: 8),
+                      _compactStatTile(
+                        'Pending',
+                        '$pendingCount',
+                        Icons.hourglass_top_rounded,
+                        const Color(0xFFFBBF24),
+                      ),
+                      const SizedBox(width: 8),
+                      _compactStatTile(
+                        'Payable Due',
+                        Formatters.currency(totalDue, symbol: symbol),
+                        Icons.account_balance_wallet_rounded,
+                        const Color(0xFFF87171),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 16),
+              const SizedBox(height: 12),
 
-          // Purchases List / Cards View
-          Expanded(
-            child: purchaseProvider.isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : purchases.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.shopping_bag_outlined, size: 54, color: Colors.grey.shade400),
-                            const SizedBox(height: 12),
-                            const Text('No purchase orders found.', style: TextStyle(color: Colors.grey, fontSize: 15)),
-                          ],
+              // 2. Search & Status Filter Row (Below KPIs)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).cardColor,
+                      borderRadius: BorderRadius.circular(13),
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.white12
+                            : _royalIndigo.withValues(alpha: 0.12),
+                      ),
+                    ),
+                    child: LayoutBuilder(builder: (context, constraints) {
+                      final isNarrow = constraints.maxWidth < 620;
+
+                      final searchField = TextField(
+                        controller: _searchController,
+                        style: const TextStyle(fontSize: 13),
+                        decoration: InputDecoration(
+                          hintText: 'Search PO / supplier...',
+                          hintStyle: const TextStyle(fontSize: 12),
+                          prefixIcon: Icon(Icons.search_rounded,
+                              size: 18, color: accentPrimary),
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 8),
+                          filled: true,
+                          fillColor: isDark
+                              ? Colors.white.withValues(alpha: 0.04)
+                              : _royalIndigo.withValues(alpha: 0.03),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: BorderSide.none,
+                          ),
                         ),
-                      )
-                    : LayoutBuilder(builder: (context, constraints) {
-                        final isMobile = constraints.maxWidth < 850;
+                        onChanged: (val) =>
+                            purchaseProvider.setSearchQuery(val),
+                      );
 
-                        if (isMobile) {
-                          return ListView.separated(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            itemCount: purchases.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 10),
-                            itemBuilder: (context, index) {
-                              final p = purchases[index];
-                              return Card(
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                  side: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.35)),
-                                ),
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(14),
-                                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PurchaseDetailsScreen(purchaseId: p.id!))),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(16.0),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Text(
-                                              'PO #${p.purchaseNumber}',
-                                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppColors.primary),
-                                            ),
-                                            Text(
-                                              Formatters.currency(p.grandTotal, symbol: symbol),
-                                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          'Supplier: ${p.supplierName ?? "Supplier #${p.supplierId}"}  •  ${p.purchaseDate.split("T").first}  •  ${p.items.length} item${p.items.length == 1 ? '' : 's'}',
-                                          style: const TextStyle(fontSize: 12.5, color: Colors.grey),
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Row(
-                                          children: [
-                                            Chip(
-                                              label: Text(p.purchaseStatus, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-                                              backgroundColor: _statusColor(p.purchaseStatus),
-                                              visualDensity: VisualDensity.compact,
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Chip(
-                                              label: Text(p.paymentStatus, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-                                              backgroundColor: _statusColor(p.paymentStatus),
-                                              visualDensity: VisualDensity.compact,
-                                            ),
-                                            const Spacer(),
-                                            if (p.dueAmount > 0)
-                                              Text(
-                                                'Due: ${Formatters.currency(p.dueAmount, symbol: symbol)}',
-                                                style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.bold, fontSize: 12),
-                                              )
-                                            else
-                                              const Text(
-                                                'View Bill ›',
-                                                style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600, fontSize: 12),
-                                              ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
+                      final statusDropdown = DropdownButtonFormField<String>(
+                        initialValue: purchaseProvider.statusFilter,
+                        isExpanded: true,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: isDark ? Colors.white : Colors.black87,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: 'Status',
+                          labelStyle: const TextStyle(fontSize: 11),
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 7),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                              value: 'All',
+                              child: Text('All Status',
+                                  overflow: TextOverflow.ellipsis)),
+                          DropdownMenuItem(
+                              value: 'Draft',
+                              child: Text('Draft',
+                                  overflow: TextOverflow.ellipsis)),
+                          DropdownMenuItem(
+                              value: 'Ordered',
+                              child: Text('Ordered',
+                                  overflow: TextOverflow.ellipsis)),
+                          DropdownMenuItem(
+                              value: 'Partially Received',
+                              child: Text('Partially Recv',
+                                  overflow: TextOverflow.ellipsis)),
+                          DropdownMenuItem(
+                              value: 'Received',
+                              child: Text('Received',
+                                  overflow: TextOverflow.ellipsis)),
+                          DropdownMenuItem(
+                              value: 'Unpaid',
+                              child: Text('Unpaid',
+                                  overflow: TextOverflow.ellipsis)),
+                          DropdownMenuItem(
+                              value: 'Cancelled',
+                              child: Text('Cancelled',
+                                  overflow: TextOverflow.ellipsis)),
+                        ],
+                        onChanged: (val) {
+                          if (val != null) {
+                            purchaseProvider.setStatusFilter(val);
+                          }
+                        },
+                      );
+
+                      if (isNarrow) {
+                        return Column(
+                          children: [
+                            searchField,
+                            const SizedBox(height: 8),
+                            statusDropdown,
+                          ],
+                        );
+                      }
+
+                      return Row(
+                        children: [
+                          Expanded(flex: 3, child: searchField),
+                          const SizedBox(width: 8),
+                          Expanded(flex: 2, child: statusDropdown),
+                        ],
+                      );
+                    }),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // 3. Purchases List & Scrollable View
+              purchaseProvider.isLoading
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(40),
+                        child: CircularProgressIndicator(),
+                      ),
+                    )
+                  : purchases.isEmpty
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(40),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.shopping_bag_outlined,
+                                    size: 48,
+                                    color: _royalGold.withValues(alpha: 0.7)),
+                                const SizedBox(height: 10),
+                                Text(
+                                  'No purchase orders found.',
+                                  style: TextStyle(
+                                    color: isDark ? Colors.white60 : Colors.black54,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                              );
-                            },
-                          );
-                        }
-
-                        return Card(
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            side: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.35)),
+                              ],
+                            ),
                           ),
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.vertical,
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: DataTable(
-                                headingRowColor: WidgetStatePropertyAll(AppColors.primary.withValues(alpha: 0.05)),
-                                columns: const [
-                                  DataColumn(label: Text('PO Number')),
-                                  DataColumn(label: Text('Supplier Invoice Ref #')),
-                                  DataColumn(label: Text('Supplier Vendor')),
-                                  DataColumn(label: Text('Date')),
-                                  DataColumn(label: Text('Purchase Status')),
-                                  DataColumn(label: Text('Payment Status')),
-                                  DataColumn(label: Text('Grand Total')),
-                                  DataColumn(label: Text('Paid Amount')),
-                                  DataColumn(label: Text('Due Amount')),
-                                  DataColumn(label: Text('Actions')),
-                                ],
-                                rows: purchases.map((p) {
-                                  return DataRow(cells: [
-                                    DataCell(
-                                      InkWell(
-                                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PurchaseDetailsScreen(purchaseId: p.id!))),
-                                        child: Text(p.purchaseNumber, style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary)),
+                        )
+                      : LayoutBuilder(builder: (context, constraints) {
+                          final isMobile = constraints.maxWidth < 850;
+
+                          if (isMobile) {
+                            return ListView.separated(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: purchases.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 8),
+                              itemBuilder: (context, index) {
+                                final p = purchases[index];
+                                final supplierLabel =
+                                    p.supplierName ?? 'Supplier #${p.supplierId}';
+                                return Container(
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context).cardColor,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: isDark
+                                          ? Colors.white12
+                                          : _royalIndigo.withValues(alpha: 0.1),
+                                    ),
+                                  ),
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(14),
+                                    onTap: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => PurchaseDetailsScreen(
+                                            purchaseId: p.id!),
                                       ),
                                     ),
-                                    DataCell(Text(p.supplierInvoiceNumber ?? p.invoiceNumber)),
-                                    DataCell(Text(p.supplierName ?? 'Supplier #${p.supplierId}')),
-                                    DataCell(Text(p.purchaseDate.split("T").first)),
-                                    DataCell(
-                                      Chip(
-                                        label: Text(p.purchaseStatus, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-                                        backgroundColor: _statusColor(p.purchaseStatus),
-                                        visualDensity: VisualDensity.compact,
-                                      ),
-                                    ),
-                                    DataCell(
-                                      Chip(
-                                        label: Text(p.paymentStatus, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-                                        backgroundColor: _statusColor(p.paymentStatus),
-                                        visualDensity: VisualDensity.compact,
-                                      ),
-                                    ),
-                                    DataCell(Text(Formatters.currency(p.grandTotal, symbol: symbol), style: const TextStyle(fontWeight: FontWeight.bold))),
-                                    DataCell(Text(Formatters.currency(p.paidAmount, symbol: symbol))),
-                                    DataCell(Text(Formatters.currency(p.dueAmount, symbol: symbol), style: TextStyle(fontWeight: FontWeight.bold, color: p.dueAmount > 0 ? AppColors.danger : AppColors.success))),
-                                    DataCell(
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(13.0),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
-                                          IconButton(
-                                            icon: const Icon(Icons.receipt_long_outlined, size: 19, color: AppColors.primary),
-                                            tooltip: 'View Purchase Bill',
-                                            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PurchaseDetailsScreen(purchaseId: p.id!))),
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  'PO #${p.purchaseNumber}',
+                                                  style: TextStyle(
+                                                    fontWeight: FontWeight.w800,
+                                                    fontSize: 14,
+                                                    color: accentPrimary,
+                                                  ),
+                                                  overflow: TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(
+                                                    horizontal: 8, vertical: 3),
+                                                decoration: BoxDecoration(
+                                                  color: _statusBg(p.purchaseStatus),
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                ),
+                                                child: Text(
+                                                  p.purchaseStatus,
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: _statusFg(p.purchaseStatus),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                          PopupMenuButton<String>(
-                                            icon: const Icon(Icons.more_vert, size: 20),
-                                            onSelected: (val) {
-                                              if (val == 'details') {
-                                                Navigator.push(context, MaterialPageRoute(builder: (_) => PurchaseDetailsScreen(purchaseId: p.id!)));
-                                              } else if (val == 'payment') {
-                                                showDialog(
-                                                  context: context,
-                                                  builder: (_) => SupplierPaymentDialog(preselectedPurchase: p),
-                                                );
-                                              }
-                                            },
-                                            itemBuilder: (ctx) => [
-                                              const PopupMenuItem(value: 'details', child: Row(children: [Icon(Icons.visibility, size: 18, color: AppColors.primary), SizedBox(width: 8), Text('View Purchase Bill & Items')])),
-                                              if (p.dueAmount > 0 && !p.isCancelled)
-                                                const PopupMenuItem(value: 'payment', child: Row(children: [Icon(Icons.payment, size: 18, color: AppColors.success), SizedBox(width: 8), Text('Record Payment')])),
+                                          const SizedBox(height: 6),
+                                          Row(
+                                            children: [
+                                              const Icon(Icons.storefront_rounded,
+                                                  size: 14, color: _royalGold),
+                                              const SizedBox(width: 5),
+                                              Expanded(
+                                                child: Text(
+                                                  supplierLabel,
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: isDark
+                                                        ? Colors.white
+                                                        : Colors.black87,
+                                                  ),
+                                                  overflow: TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                              Text(
+                                                '${p.purchaseDate.split("T").first} • ${p.items.length} item${p.items.length == 1 ? '' : 's'}',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  color: isDark
+                                                      ? Colors.white60
+                                                      : Colors.black54,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Wrap(
+                                            spacing: 6,
+                                            runSpacing: 4,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            children: [
+                                              _symbolBadge(p.purchaseStatus),
+                                              _symbolBadge(p.paymentStatus),
+                                              if (p.dueAmount > 0)
+                                                Text(
+                                                  'Due: ${Formatters.currency(p.dueAmount, symbol: symbol)}',
+                                                  style: const TextStyle(
+                                                      color: AppColors.danger,
+                                                      fontWeight: FontWeight.bold,
+                                                      fontSize: 12),
+                                                ),
                                             ],
                                           ),
                                         ],
                                       ),
                                     ),
-                                  ]);
-                                }).toList(),
-                              ),
-                            ),
-                          ),
-                        );
-                      }),
+                                  ),
+                                );
+                              },
+                            );
+                          }
+
+                          return _buildDesktopTable(context, purchases, symbol, isDark);
+                        }),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _symbolBadge(String status) {
+    final color = _statusColor(status);
+    final symbolIcon = _statusSymbol(status);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(symbolIcon, size: 12, color: Colors.white),
+          const SizedBox(width: 4),
+          Text(
+            status,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _kpiCard(String title, String value, IconData icon, Color color) {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: color.withValues(alpha: 0.25)),
+  Widget _compactStatTile(
+      String title, String value, IconData icon, Color accent) {
+    return Container(
+      width: 145,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-              child: Icon(icon, color: color, size: 22),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: accent, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    color: Colors.white.withValues(alpha: 0.75),
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: accent,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(title, style: const TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.w500)),
-                  Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: color)),
-                ],
-              ),
-            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Color _statusBg(String status) {
+    return _statusColor(status).withValues(alpha: 0.15);
+  }
+
+  Color _statusFg(String status) {
+    return _statusColor(status);
+  }
+
+  Widget _buildDesktopTable(
+      BuildContext context, List<PurchaseModel> purchases, String symbol, bool isDark) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.vertical,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: DataTable(
+          headingRowColor: WidgetStatePropertyAll(
+              _royalIndigo.withValues(alpha: isDark ? 0.25 : 0.08)),
+          columns: const [
+            DataColumn(label: Text('PO #')),
+            DataColumn(label: Text('Supplier')),
+            DataColumn(label: Text('Invoice Ref #')),
+            DataColumn(label: Text('Date')),
+            DataColumn(label: Text('Status')),
+            DataColumn(label: Text('Payment')),
+            DataColumn(label: Text('Total')),
+            DataColumn(label: Text('Paid')),
+            DataColumn(label: Text('Due')),
+            DataColumn(label: Text('Actions')),
           ],
+          rows: purchases.map((p) {
+            final supplierLabel = p.supplierName ?? 'Supplier #${p.supplierId}';
+            return DataRow(cells: [
+              DataCell(
+                InkWell(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PurchaseDetailsScreen(purchaseId: p.id!),
+                    ),
+                  ),
+                  child: Text(
+                    'PO #${p.purchaseNumber}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+              ),
+              DataCell(Text(supplierLabel, style: const TextStyle(fontWeight: FontWeight.w600))),
+              DataCell(Text(p.supplierInvoiceNumber ?? p.invoiceNumber)),
+              DataCell(Text(p.purchaseDate.split("T").first)),
+              DataCell(_symbolBadge(p.purchaseStatus)),
+              DataCell(_symbolBadge(p.paymentStatus)),
+              DataCell(Text(Formatters.currency(p.grandTotal, symbol: symbol), style: const TextStyle(fontWeight: FontWeight.bold))),
+              DataCell(Text(Formatters.currency(p.paidAmount, symbol: symbol))),
+              DataCell(Text(Formatters.currency(p.dueAmount, symbol: symbol), style: TextStyle(fontWeight: FontWeight.bold, color: p.dueAmount > 0 ? AppColors.danger : AppColors.success))),
+              DataCell(
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.receipt_long_outlined, size: 19, color: AppColors.primary),
+                      tooltip: 'View Purchase Bill',
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => PurchaseDetailsScreen(purchaseId: p.id!),
+                        ),
+                      ),
+                    ),
+                    if (p.dueAmount > 0 && !p.isCancelled)
+                      IconButton(
+                        icon: const Icon(Icons.payment, size: 19, color: AppColors.success),
+                        tooltip: 'Record Payment',
+                        onPressed: () => showDialog(
+                          context: context,
+                          builder: (_) => SupplierPaymentDialog(preselectedPurchase: p),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ]);
+          }).toList(),
         ),
       ),
     );

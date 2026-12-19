@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../components/app_layout.dart';
 import '../../core/constants/app_colors.dart';
 import '../../models/user_model.dart';
@@ -98,35 +99,65 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     );
   }
 
-  void _generateQrInvite(UserModel staff) async {
-    try {
-      final token = await _staffService.createStaffInvitation(staff.id!);
-      if (!mounted) return;
-
-      showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Text('QR Invitation for ${staff.name}'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.qr_code_2, size: 120, color: AppColors.primary),
-              const SizedBox(height: 12),
-              const Text('Scan this QR code using the Staff app to activate your secure account.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
-              const SizedBox(height: 12),
-              SelectableText('Token: $token', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
-            ],
-          ),
-          actions: [
-            ElevatedButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done')),
+  void _generateQrInvite(UserModel staff) {
+    final qrData = 'STAFF_LOGIN:${staff.email}:staff123';
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text('Staff Login QR: ${staff.name}'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+              ),
+              child: Column(
+                children: [
+                  const Icon(Icons.qr_code_2_rounded, size: 140, color: AppColors.primary),
+                  const SizedBox(height: 8),
+                  Text(
+                    staff.name,
+                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                  ),
+                  Text(
+                    'Role: ${staff.roleName ?? "Staff"}',
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Staff can scan this QR code on the Stockly Login screen to sign in instantly without typing.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            const SizedBox(height: 12),
+            SelectableText(
+              'Login String: $qrData',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, fontFamily: 'monospace'),
+            ),
           ],
         ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to generate QR invitation: $e'), backgroundColor: AppColors.danger));
-    }
+        actions: [
+          TextButton(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: qrData));
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Staff QR Login data copied!'), backgroundColor: AppColors.success),
+              );
+            },
+            child: const Text('Copy Data'),
+          ),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done')),
+        ],
+      ),
+    );
   }
 
   @override

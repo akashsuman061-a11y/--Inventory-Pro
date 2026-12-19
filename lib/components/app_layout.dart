@@ -8,7 +8,6 @@ import '../core/widgets/notification_sheet.dart';
 import '../providers/auth_provider.dart';
 import '../providers/localization_provider.dart';
 import '../providers/settings_provider.dart';
-import '../providers/theme_provider.dart';
 import '../routes/app_routes.dart';
 import '../services/torch_service.dart';
 
@@ -128,13 +127,6 @@ class _AppLayoutState extends State<AppLayout> {
         section: 'CATALOG & STOCK',
       ),
       NavigationItem(
-        title: 'Stock Receiving',
-        icon: Icons.move_to_inbox_outlined,
-        selectedIcon: Icons.move_to_inbox_rounded,
-        route: AppRoutes.staffReceiving,
-        section: 'CATALOG & STOCK',
-      ),
-      NavigationItem(
         title: context.tr('purchases'),
         icon: Icons.shopping_bag_outlined,
         selectedIcon: Icons.shopping_bag_rounded,
@@ -187,6 +179,14 @@ class _AppLayoutState extends State<AppLayout> {
         selectedIcon: Icons.receipt_long_rounded,
         route: AppRoutes.gstReports,
         section: 'FINANCE & INSIGHTS',
+        adminOnly: true,
+      ),
+      NavigationItem(
+        title: 'Staff Management',
+        icon: Icons.people_alt_outlined,
+        selectedIcon: Icons.people_alt_rounded,
+        route: AppRoutes.adminStaff,
+        section: 'SYSTEM',
         adminOnly: true,
       ),
       NavigationItem(

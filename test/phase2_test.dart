@@ -14,14 +14,10 @@ import 'package:ims/services/product_service.dart';
 import 'package:ims/services/sale_service.dart';
 import 'package:ims/services/supplier_ledger_service.dart';
 import 'package:ims/services/supplier_service.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'support/test_database.dart';
 
 void main() {
-  setUpAll(() {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-  });
+  setUpAll(initializeTestDatabase);
 
   group('Phase 2 Database & Models Test Suite', () {
     final productService = ProductService();

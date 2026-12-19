@@ -19,6 +19,7 @@ class NotificationProvider with ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     try {
+      await _service.scanAllProductsAndNotify();
       _notifications = await _service.getNotifications(userId: userId);
       _unreadCount = await _service.getUnreadCount(userId: userId);
     } catch (e) {

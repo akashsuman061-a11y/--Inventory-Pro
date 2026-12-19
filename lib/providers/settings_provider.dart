@@ -13,12 +13,12 @@ class SettingsProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  String get businessName => _settings[AppConstants.keyBusinessName] ?? 'StockMaster Store';
-  String get businessEmail => _settings[AppConstants.keyBusinessEmail] ?? 'contact@stockmaster.com';
-  String get businessPhone => _settings[AppConstants.keyBusinessPhone] ?? '+1 800-555-0199';
-  String get businessAddress => _settings[AppConstants.keyBusinessAddress] ?? '123 Business Way';
+  String get businessName => _settings[AppConstants.keyBusinessName] ?? 'Stockly Store';
+  String get businessEmail => _settings[AppConstants.keyBusinessEmail] ?? 'contact@stockly.com';
+  String get businessPhone => _settings[AppConstants.keyBusinessPhone] ?? '+91 9876543210';
+  String get businessAddress => _settings[AppConstants.keyBusinessAddress] ?? 'Main Store Location';
   String get businessGst => _settings[AppConstants.keyBusinessGst] ?? '';
-  String get currencySymbol => _settings[AppConstants.keyCurrency] ?? '\$';
+  String get currencySymbol => _settings[AppConstants.keyCurrency] ?? '₹';
   bool get shakeToFlashlight => (_settings[AppConstants.keyShakeToFlashlight] ?? 'false') == 'true';
 
   SettingsProvider() {
@@ -59,6 +59,8 @@ class SettingsProvider with ChangeNotifier {
         currency: currency,
       );
       await loadSettings();
+      _isLoading = false;
+      notifyListeners();
       return true;
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');

@@ -8,6 +8,9 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../providers/auth_provider.dart';
 import '../../routes/app_routes.dart';
+import '../../core/widgets/login_entrance_animation.dart';
+import '../inventory/barcode_scanner_screen.dart';
+import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 
 const Duration _introDuration = Duration(milliseconds: 3600);
 
@@ -46,8 +49,8 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController(text: 'admin@stockmaster.com');
-  final _passwordController = TextEditingController(text: 'admin123');
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _obscurePassword = true;
 
   late final AnimationController _intro;
@@ -164,6 +167,130 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     } else if (mounted) {
       HapticFeedback.lightImpact();
       _shake.forward(from: 0);
+    }
+  }
+
+  Future<void> _handleQrLoginScan() async {
+    final scanned = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => const BarcodeScannerScreen(mode: 'add_product')),
+    );
+    if (!mounted || scanned == null || scanned.trim().isEmpty) return;
+
+    final code = scanned.trim();
+    String? email;
+    String? password;
+
+    if (code.startsWith('STAFF_LOGIN:')) {
+      final parts = code.split(':');
+      if (parts.length >= 3) {
+        email = parts[1];
+        password = parts[2];
+      }
+    } else if (code.contains('@')) {
+      final parts = code.split(':');
+      email = parts[0];
+      if (parts.length > 1) password = parts[1];
+    }
+
+    if (email != null) {
+      _emailController.text = email;
+      _passwordController.text = password ?? 'staff123';
+      HapticFeedback.mediumImpact();
+      _handleLogin();
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Invalid Staff QR Code format.'),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    }
+  }
+
+  void _showForgotPasswordDialog() {
+    final emailCtrl = TextEditingController(text: _emailController.text);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('Reset Password'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Enter your registered email address and we will send you a password reset link.',
+              style: TextStyle(fontSize: 12.5, color: Colors.grey),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: emailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(
+                labelText: 'Email Address',
+                prefixIcon: Icon(Icons.email_outlined),
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
+            onPressed: () async {
+              final email = emailCtrl.text.trim();
+              if (email.isEmpty) return;
+              try {
+                await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Password reset email sent! Check your inbox.'), backgroundColor: AppColors.success),
+                  );
+                }
+              } catch (e) {
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Failed to send reset email: ${e.toString().replaceAll('Exception: ', '')}'), backgroundColor: AppColors.danger),
+                  );
+                }
+              }
+            },
+            child: const Text('Send Reset Link'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _handleGoogleLogin() async {
+    try {
+      final googleProvider = GoogleAuthProvider();
+      final userCredential = await FirebaseAuth.instance.signInWithPopup(googleProvider);
+      if (userCredential.user != null && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Successfully signed in with Google: ${userCredential.user!.email}'), backgroundColor: AppColors.success),
+        );
+        Navigator.pushReplacementNamed(context, AppRoutes.dashboard);
+      }
+    } catch (e) {
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Google Sign-In'),
+            content: Text('Google Sign-In note: ${e.toString().replaceAll('Exception: ', '')}\nPlease ensure Google Auth is enabled in your Firebase Console authentication providers.'),
+            actions: [
+              ElevatedButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+            ],
+          ),
+        );
+      }
     }
   }
 
@@ -345,17 +472,17 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   }
 
   Widget _blob(double size, Color color, double alpha) => IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(
-              colors: [color.withValues(alpha: alpha), color.withValues(alpha: 0)],
-            ),
-          ),
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [color.withValues(alpha: alpha), color.withValues(alpha: 0)],
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _buildFormCard(AuthProvider auth, Color primary, Color accent) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -464,6 +591,71 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                     ),
                     const SizedBox(height: 16),
                   ],
+                  // Dedicated Staff Quick Login Card
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.success.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
+                    ),
+                    child: Column(
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(Icons.qr_code_scanner_rounded, color: AppColors.success, size: 24),
+                            SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Staff Quick Login',
+                                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: AppColors.success),
+                                  ),
+                                  Text(
+                                    'Scan your staff QR code for instant entry',
+                                    style: TextStyle(fontSize: 11.5, color: Colors.grey),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 44,
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.success,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            icon: const Icon(Icons.camera_alt_rounded, size: 18),
+                            label: const Text(
+                              'Scan Staff QR Code Now',
+                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+                            ),
+                            onPressed: _handleQrLoginScan,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const Row(
+                    children: [
+                      Expanded(child: Divider()),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 12),
+                        child: Text('OR ADMIN SIGN IN', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.grey)),
+                      ),
+                      Expanded(child: Divider()),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
                   TextFormField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
@@ -512,6 +704,13 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                       return null;
                     },
                   ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _showForgotPasswordDialog,
+                      child: const Text('Forgot Password?', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
                   const SizedBox(height: 22),
                   Container(
                     width: double.infinity,
@@ -538,27 +737,46 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                       onPressed: auth.isLoading ? null : _handleLogin,
                       child: auth.isLoading
                           ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                  color: Colors.white, strokeWidth: 2),
-                            )
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                            color: Colors.white, strokeWidth: 2),
+                      )
                           : const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  'Sign In',
-                                  style: TextStyle(
-                                    fontSize: 15.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                                SizedBox(width: 8),
-                                Icon(Icons.arrow_forward_rounded,
-                                    size: 18, color: Colors.white),
-                              ],
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'Sign In',
+                            style: TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
                             ),
+                          ),
+                          SizedBox(width: 8),
+                          Icon(Icons.arrow_forward_rounded,
+                              size: 18, color: Colors.white),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: Colors.grey.shade300, width: 1.5),
+                        backgroundColor: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
+                        foregroundColor: isDark ? Colors.white : Colors.black87,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      icon: const Icon(Icons.g_mobiledata_rounded, size: 28, color: Colors.red),
+                      label: const Text(
+                        'Sign in with Google',
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                      ),
+                      onPressed: _handleGoogleLogin,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -626,7 +844,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     final auth = Provider.of<AuthProvider>(context);
     final primary = Theme.of(context).colorScheme.primary;
     final accent = Theme.of(context).colorScheme.secondary;
-    final formCard = _buildFormCard(auth, primary, accent);
+    final formCard = LoginEntranceAnimation(child: _buildFormCard(auth, primary, accent));
 
     return Scaffold(
       backgroundColor: const Color(0xFF060B19),
@@ -671,10 +889,10 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                       builder: (context, card) {
                         final v = _intro.value;
                         final logoP =
-                            const Interval(0.62, 0.80).transform(v);
+                        const Interval(0.62, 0.80).transform(v);
                         final breathe = v >= 1
                             ? 1 +
-                                0.03 * Curves.easeInOut.transform(_idle.value)
+                            0.03 * Curves.easeInOut.transform(_idle.value)
                             : 1.0;
                         final logoScale =
                             Curves.elasticOut.transform(logoP) * breathe;
@@ -770,8 +988,8 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                     animation: _intro,
                     builder: (context, _) {
                       final o = (1 -
-                              const Interval(0.55, 0.75)
-                                  .transform(_intro.value))
+                          const Interval(0.55, 0.75)
+                              .transform(_intro.value))
                           .clamp(0.0, 1.0);
                       return Opacity(
                         opacity: o * 0.7,

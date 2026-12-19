@@ -8,7 +8,7 @@ class AuthProvider with ChangeNotifier {
 
   UserModel? _currentUser = UserModel(
     id: 1,
-    name: 'System Admin',
+    name: 'AKASH SUMAN',
     email: 'admin@stockmaster.com',
     roleId: 1,
     roleName: 'Admin',

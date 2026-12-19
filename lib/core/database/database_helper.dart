@@ -10,6 +10,8 @@ import '../utils/password_hasher.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
+  @visibleForTesting
+  static bool useInMemoryDatabaseForTesting = false;
   static Database? _database;
   static Future<Database>? _initFuture;
 
@@ -24,7 +26,9 @@ class DatabaseHelper {
 
   Future<Database> _initDB(String filePath) async {
     String path;
-    if (kIsWeb) {
+    if (useInMemoryDatabaseForTesting) {
+      path = inMemoryDatabasePath;
+    } else if (kIsWeb) {
       databaseFactory = databaseFactoryFfiWeb;
       path = filePath;
     } else if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
@@ -76,6 +80,20 @@ class DatabaseHelper {
             created_at TEXT
           )
         ''');
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS product_variants (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            product_id INTEGER NOT NULL,
+            variant_name TEXT NOT NULL,
+            sku TEXT,
+            barcode TEXT,
+            additional_price REAL DEFAULT 0.0,
+            stock REAL DEFAULT 0.0,
+            FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE CASCADE
+          )
+        ''');
+        await _ensureColumns(db, 'customers', {'reward_points': 'REAL DEFAULT 0.0'});
+
         try {
           await db.execute("UPDATE categories SET image_path = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400&auto=format&fit=crop' WHERE image_path IS NULL OR image_path = ''");
         } catch (_) {}
@@ -126,6 +144,19 @@ class DatabaseHelper {
   Future<void> _onConfigure(Database db) async {
     if (!kIsWeb) {
       await db.execute('PRAGMA foreign_keys = ON');
+    }
+  }
+
+  Future<void> _ensureColumns(Database db, String table, Map<String, String> columns) async {
+    final existingColumns = (await db.rawQuery('PRAGMA table_info($table)'))
+        .map((column) => column['name'])
+        .whereType<String>()
+        .toSet();
+
+    for (final entry in columns.entries) {
+      if (existingColumns.add(entry.key)) {
+        await db.execute('ALTER TABLE $table ADD COLUMN ${entry.key} ${entry.value}');
+      }
     }
   }
 
@@ -262,6 +293,7 @@ class DatabaseHelper {
         customer_type $textType DEFAULT 'Regular',
         opening_balance $doubleDefaultZero,
         credit_limit $doubleDefaultZero,
+        reward_points $doubleDefaultZero,
         notes $textNullable,
         is_active INTEGER NOT NULL DEFAULT 1,
         balance $doubleDefaultZero,
@@ -333,6 +365,7 @@ class DatabaseHelper {
         total_amount $doubleType,
         discount $doubleDefaultZero,
         tax $doubleDefaultZero,
+        round_off $doubleDefaultZero,
         grand_total $doubleType,
         paid_amount $doubleDefaultZero,
         payment_status $textType,
@@ -476,10 +509,6 @@ class DatabaseHelper {
     ''');
 
     // Phase 7 POS: GST columns in sale_items
-    // Phase 7 POS: round_off in sales
-    await db.execute(
-      'ALTER TABLE sales ADD COLUMN round_off REAL NOT NULL DEFAULT 0.0',
-    );
     // 22. Invoice Sequence table (atomic, transactional invoice numbering)
     await db.execute('''
       CREATE TABLE invoice_sequence (
@@ -784,6 +813,9 @@ class DatabaseHelper {
       await db.execute("ALTER TABLE sales ADD COLUMN pricing_type TEXT NOT NULL DEFAULT 'Retail'");
     } catch (_) {}
     try {
+      await db.execute("ALTER TABLE sales ADD COLUMN round_off REAL NOT NULL DEFAULT 0.0");
+    } catch (_) {}
+    try {
       await db.execute('''
         CREATE TABLE IF NOT EXISTS app_drafts (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -986,9 +1018,7 @@ class DatabaseHelper {
       await _upgradeToVersion9(db);
     }
     if (oldVersion < 11) {
-      try {
-        await db.execute('ALTER TABLE purchases ADD COLUMN total_amount REAL NOT NULL DEFAULT 0.0');
-      } catch (_) {}
+      await _ensureColumns(db, 'purchases', {'total_amount': 'REAL NOT NULL DEFAULT 0.0'});
     }
     if (oldVersion < 12) {
       await _createEnterpriseTables(db);
@@ -998,67 +1028,45 @@ class DatabaseHelper {
 
   Future<void> _upgradeToVersion9(Database db) async {
     // 1. Supplier Table Column additions
-    final supplierCols = [
-      'supplier_code', 'contact_person', 'mobile_number', 'whatsapp_number',
-      'gstin', 'pan_number', 'city', 'state', 'pin_code', 'payment_terms', 'notes'
-    ];
-    for (var col in supplierCols) {
-      try {
-        await db.execute('ALTER TABLE suppliers ADD COLUMN $col TEXT');
-      } catch (_) {}
-    }
-    try {
-      await db.execute('ALTER TABLE suppliers ADD COLUMN opening_balance REAL NOT NULL DEFAULT 0.0');
-    } catch (_) {}
-    try {
-      await db.execute('ALTER TABLE suppliers ADD COLUMN status TEXT DEFAULT \'active\'');
-    } catch (_) {}
+    await _ensureColumns(db, 'suppliers', {
+      'supplier_code': 'TEXT',
+      'contact_person': 'TEXT',
+      'mobile_number': 'TEXT',
+      'whatsapp_number': 'TEXT',
+      'gstin': 'TEXT',
+      'pan_number': 'TEXT',
+      'city': 'TEXT',
+      'state': 'TEXT',
+      'pin_code': 'TEXT',
+      'payment_terms': 'TEXT',
+      'notes': 'TEXT',
+      'opening_balance': 'REAL NOT NULL DEFAULT 0.0',
+      'status': "TEXT DEFAULT 'active'",
+    });
 
     // 2. Purchases Table Column additions
-    final purchaseCols = ['purchase_number', 'supplier_invoice_number', 'expected_delivery_date', 'received_date'];
-    for (var col in purchaseCols) {
-      try {
-        await db.execute('ALTER TABLE purchases ADD COLUMN $col TEXT');
-      } catch (_) {}
-    }
-    try {
-      await db.execute('ALTER TABLE purchases ADD COLUMN purchase_status TEXT DEFAULT \'Received\'');
-    } catch (_) {}
-    try {
-      await db.execute('ALTER TABLE purchases ADD COLUMN subtotal REAL NOT NULL DEFAULT 0.0');
-    } catch (_) {}
-    try {
-      await db.execute('ALTER TABLE purchases ADD COLUMN taxable_amount REAL NOT NULL DEFAULT 0.0');
-    } catch (_) {}
-    try {
-      await db.execute('ALTER TABLE purchases ADD COLUMN shipping_charges REAL NOT NULL DEFAULT 0.0');
-    } catch (_) {}
-    try {
-      await db.execute('ALTER TABLE purchases ADD COLUMN additional_charges REAL NOT NULL DEFAULT 0.0');
-    } catch (_) {}
+    await _ensureColumns(db, 'purchases', {
+      'purchase_number': 'TEXT',
+      'supplier_invoice_number': 'TEXT',
+      'expected_delivery_date': 'TEXT',
+      'received_date': 'TEXT',
+      'purchase_status': "TEXT DEFAULT 'Received'",
+      'subtotal': 'REAL NOT NULL DEFAULT 0.0',
+      'taxable_amount': 'REAL NOT NULL DEFAULT 0.0',
+      'shipping_charges': 'REAL NOT NULL DEFAULT 0.0',
+      'additional_charges': 'REAL NOT NULL DEFAULT 0.0',
+    });
 
     // 3. Purchase Items Table Column additions
-    try {
-      await db.execute('ALTER TABLE purchase_items ADD COLUMN quantity_ordered REAL NOT NULL DEFAULT 0.0');
-    } catch (_) {}
-    try {
-      await db.execute('ALTER TABLE purchase_items ADD COLUMN quantity_received REAL NOT NULL DEFAULT 0.0');
-    } catch (_) {}
-    try {
-      await db.execute('ALTER TABLE purchase_items ADD COLUMN purchase_price REAL NOT NULL DEFAULT 0.0');
-    } catch (_) {}
-    try {
-      await db.execute('ALTER TABLE purchase_items ADD COLUMN discount REAL NOT NULL DEFAULT 0.0');
-    } catch (_) {}
-    try {
-      await db.execute('ALTER TABLE purchase_items ADD COLUMN gst_rate REAL NOT NULL DEFAULT 0.0');
-    } catch (_) {}
-    try {
-      await db.execute('ALTER TABLE purchase_items ADD COLUMN tax_amount REAL NOT NULL DEFAULT 0.0');
-    } catch (_) {}
-    try {
-      await db.execute('ALTER TABLE purchase_items ADD COLUMN total_amount REAL NOT NULL DEFAULT 0.0');
-    } catch (_) {}
+    await _ensureColumns(db, 'purchase_items', {
+      'quantity_ordered': 'REAL NOT NULL DEFAULT 0.0',
+      'quantity_received': 'REAL NOT NULL DEFAULT 0.0',
+      'purchase_price': 'REAL NOT NULL DEFAULT 0.0',
+      'discount': 'REAL NOT NULL DEFAULT 0.0',
+      'gst_rate': 'REAL NOT NULL DEFAULT 0.0',
+      'tax_amount': 'REAL NOT NULL DEFAULT 0.0',
+      'total_amount': 'REAL NOT NULL DEFAULT 0.0',
+    });
 
     // 4. Supplier Payments Table
     await db.execute('''
@@ -1147,7 +1155,7 @@ class DatabaseHelper {
     final passwordHash = PasswordHasher.hashPassword('admin123', salt);
     await db.insert('users', {
       'id': 1,
-      'name': 'System Admin',
+      'name': 'AKASH SUMAN',
       'email': 'admin@stockmaster.com',
       'password_hash': passwordHash,
       'salt': salt,
@@ -1196,104 +1204,16 @@ class DatabaseHelper {
     await db.insert('expense_categories', {'id': 5, 'name': 'Miscellaneous', 'description': 'Other Expenses', 'created_at': now});
 
     // App Settings
-    await db.insert('app_settings', {'key': AppConstants.keyBusinessName, 'value': 'StockMaster Store'});
-    await db.insert('app_settings', {'key': AppConstants.keyBusinessEmail, 'value': 'contact@stockmaster.com'});
-    await db.insert('app_settings', {'key': AppConstants.keyBusinessPhone, 'value': '+1 800-555-0199'});
-    await db.insert('app_settings', {'key': AppConstants.keyBusinessAddress, 'value': '123 Business Way, Suite 100'});
-    await db.insert('app_settings', {'key': AppConstants.keyCurrency, 'value': '\$'});
+    await db.insert('app_settings', {'key': AppConstants.keyBusinessName, 'value': 'Stockly Store'});
+    await db.insert('app_settings', {'key': AppConstants.keyBusinessEmail, 'value': 'contact@stockly.com'});
+    await db.insert('app_settings', {'key': AppConstants.keyBusinessPhone, 'value': '+91 9876543210'});
+    await db.insert('app_settings', {'key': AppConstants.keyBusinessAddress, 'value': 'Main Store Location'});
+    await db.insert('app_settings', {'key': AppConstants.keyCurrency, 'value': '₹'});
     await db.insert('app_settings', {'key': 'business_state', 'value': 'State'});
-
-    // Seed 30 Electronics Products with EAN-13 Barcodes
-    await _seedElectronicsProducts(db);
   }
 
   Future<void> _seedElectronicsProducts(Database db) async {
-    final now = DateTime.now().toIso8601String();
-    final electronicsProducts = [
-      {'name': 'LED Smart TV 32 Inch', 'brand': 'Samsung', 'barcode': '2000000000015', 'price': 249.99, 'cost': 199.99, 'img': 'https://images.unsplash.com/photo-1593784991095-a205069470b6?w=400&auto=format&fit=crop'},
-      {'name': 'LED Smart TV 43 Inch', 'brand': 'LG', 'barcode': '2000000000022', 'price': 349.99, 'cost': 289.99, 'img': 'https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?w=400&auto=format&fit=crop'},
-      {'name': 'Android TV 55 Inch', 'brand': 'Sony', 'barcode': '2000000000039', 'price': 549.99, 'cost': 459.99, 'img': 'https://images.unsplash.com/photo-1567690187548-f07b1d7bf5a9?w=400&auto=format&fit=crop'},
-      {'name': '4K Smart TV 65 Inch', 'brand': 'TCL', 'barcode': '2000000000046', 'price': 749.99, 'cost': 620.00, 'img': 'https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?w=400&auto=format&fit=crop'},
-      {'name': 'Split AC 1 Ton', 'brand': 'Voltas', 'barcode': '2000000000053', 'price': 399.99, 'cost': 320.00, 'img': 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=400&auto=format&fit=crop'},
-      {'name': 'Split AC 1.5 Ton', 'brand': 'Daikin', 'barcode': '2000000000060', 'price': 489.99, 'cost': 395.00, 'img': 'https://images.unsplash.com/photo-1631545728796-0f8f70ab557f?w=400&auto=format&fit=crop'},
-      {'name': 'Window AC 1.5 Ton', 'brand': 'Blue Star', 'barcode': '2000000000077', 'price': 359.99, 'cost': 290.00, 'img': 'https://images.unsplash.com/photo-1615873968403-89e0676297c5?w=400&auto=format&fit=crop'},
-      {'name': 'Inverter AC 2 Ton', 'brand': 'LG', 'barcode': '2000000000084', 'price': 699.99, 'cost': 580.00, 'img': 'https://images.unsplash.com/photo-1585338107529-13afc5f02c86?w=400&auto=format&fit=crop'},
-      {'name': 'Smartphone 128GB', 'brand': 'Samsung', 'barcode': '2000000000091', 'price': 299.99, 'cost': 240.00, 'img': 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=400&auto=format&fit=crop'},
-      {'name': 'Smartphone 256GB', 'brand': 'Apple', 'barcode': '2000000000107', 'price': 899.99, 'cost': 750.00, 'img': 'https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=400&auto=format&fit=crop'},
-      {'name': 'Smartphone 128GB', 'brand': 'OnePlus', 'barcode': '2000000000114', 'price': 449.99, 'cost': 370.00, 'img': 'https://images.unsplash.com/photo-1565849904461-04a58ad377e0?w=400&auto=format&fit=crop'},
-      {'name': 'Smartphone 256GB', 'brand': 'Xiaomi', 'barcode': '2000000000121', 'price': 329.99, 'cost': 270.00, 'img': 'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=400&auto=format&fit=crop'},
-      {'name': 'Gaming Laptop', 'brand': 'ASUS', 'barcode': '2000000000138', 'price': 1199.99, 'cost': 1000.00, 'img': 'https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=400&auto=format&fit=crop'},
-      {'name': 'Business Laptop', 'brand': 'HP', 'barcode': '2000000000145', 'price': 799.99, 'cost': 670.00, 'img': 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=400&auto=format&fit=crop'},
-      {'name': 'Laptop 15.6 Inch', 'brand': 'Dell', 'barcode': '2000000000152', 'price': 649.99, 'cost': 540.00, 'img': 'https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=400&auto=format&fit=crop'},
-      {'name': 'MacBook Air', 'brand': 'Apple', 'barcode': '2000000000169', 'price': 999.99, 'cost': 850.00, 'img': 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=400&auto=format&fit=crop'},
-      {'name': 'Double Door Refrigerator', 'brand': 'Samsung', 'barcode': '2000000000176', 'price': 599.99, 'cost': 490.00, 'img': 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=400&auto=format&fit=crop'},
-      {'name': 'Single Door Refrigerator', 'brand': 'LG', 'barcode': '2000000000183', 'price': 229.99, 'cost': 180.00, 'img': 'https://images.unsplash.com/photo-1571175336557-0edb5ab82ac1?w=400&auto=format&fit=crop'},
-      {'name': 'Side-by-Side Refrigerator', 'brand': 'Haier', 'barcode': '2000000000190', 'price': 899.99, 'cost': 750.00, 'img': 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=400&auto=format&fit=crop'},
-      {'name': 'Front Load Washing Machine', 'brand': 'Bosch', 'barcode': '2000000000206', 'price': 549.99, 'cost': 450.00, 'img': 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?w=400&auto=format&fit=crop'},
-      {'name': 'Top Load Washing Machine', 'brand': 'Whirlpool', 'barcode': '2000000000213', 'price': 349.99, 'cost': 280.00, 'img': 'https://images.unsplash.com/photo-1582735689369-4fe89db7114c?w=400&auto=format&fit=crop'},
-      {'name': 'Fully Automatic Washing Machine', 'brand': 'IFB', 'barcode': '2000000000220', 'price': 499.99, 'cost': 410.00, 'img': 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?w=400&auto=format&fit=crop'},
-      {'name': 'Microwave Oven', 'brand': 'LG', 'barcode': '2000000000237', 'price': 179.99, 'cost': 140.00, 'img': 'https://images.unsplash.com/photo-1585515320310-2598148830e8?w=400&auto=format&fit=crop'},
-      {'name': 'Air Fryer', 'brand': 'Philips', 'barcode': '2000000000244', 'price': 129.99, 'cost': 99.99, 'img': 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=400&auto=format&fit=crop'},
-      {'name': 'Mixer Grinder', 'brand': 'Bajaj', 'barcode': '2000000000251', 'price': 79.99, 'cost': 60.00, 'img': 'https://images.unsplash.com/photo-1570222094114-d074f7e1e6e6?w=400&auto=format&fit=crop'},
-      {'name': 'Water Purifier', 'brand': 'Kent', 'barcode': '2000000000268', 'price': 219.99, 'cost': 175.00, 'img': 'https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=400&auto=format&fit=crop'},
-      {'name': 'Bluetooth Speaker', 'brand': 'JBL', 'barcode': '2000000000275', 'price': 89.99, 'cost': 65.00, 'img': 'https://images.unsplash.com/photo-1545454675-3531b543be5d?w=400&auto=format&fit=crop'},
-      {'name': 'Wireless Headphones', 'brand': 'Sony', 'barcode': '2000000000282', 'price': 149.99, 'cost': 115.00, 'img': 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&auto=format&fit=crop'},
-      {'name': 'Smartwatch', 'brand': 'Noise', 'barcode': '2000000000299', 'price': 59.99, 'cost': 42.00, 'img': 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400&auto=format&fit=crop'},
-      {'name': 'Power Bank 20000mAh', 'brand': 'Xiaomi', 'barcode': '2000000000305', 'price': 39.99, 'cost': 28.00, 'img': 'https://images.unsplash.com/photo-1609592424104-18d2f5a65c27?w=400&auto=format&fit=crop'},
-    ];
-
-    for (var i = 0; i < electronicsProducts.length; i++) {
-      final p = electronicsProducts[i];
-      final barcode = p['barcode'] as String;
-      final imgUrl = p['img'] as String;
-
-      final existing = await db.query('products', where: 'barcode = ?', whereArgs: [barcode]);
-      if (existing.isEmpty) {
-        final sku = 'ELEC-${2000 + i}';
-        final prodId = await db.insert('products', {
-          'name': p['name'],
-          'sku': sku,
-          'barcode': barcode,
-          'brand': p['brand'],
-          'category_id': 2, // Electronics
-          'description': '${p['brand']} ${p['name']} with EAN-13 Barcode',
-          'image_path': null,
-          'purchase_price': p['cost'],
-          'selling_price': p['price'],
-          'wholesale_price': (p['price'] as double) * 0.9,
-          'gst_rate': 18.0,
-          'unit': 'pcs',
-          'min_stock': 5,
-          'current_stock': 25,
-          'is_deleted': 0,
-          'created_at': now,
-          'updated_at': now,
-        });
-
-        await db.insert('product_batches', {
-          'product_id': prodId,
-          'batch_number': 'BATCH-$barcode',
-          'purchase_price': p['cost'],
-          'wholesale_price': (p['price'] as double) * 0.9,
-          'retail_price': p['price'],
-          'available_quantity': 25,
-          'status': 'active',
-          'created_at': now,
-          'updated_at': now,
-        });
-      } else {
-        await db.update(
-          'products',
-          {
-            'image_path': null,
-            'purchase_price': p['cost'],
-            'selling_price': p['price'],
-          },
-          where: 'barcode = ?',
-          whereArgs: [barcode],
-        );
-      }
-    }
+    // Demo product seeding disabled for new clean accounts
   }
 
   Future<void> close() async {

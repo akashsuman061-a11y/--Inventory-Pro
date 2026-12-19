@@ -303,7 +303,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                       staffName: auth.currentUser!.name,
                       activityType: 'customer_payment',
                       relatedId: customer.id,
-                      details: 'Added credit of ${symbol}${amt.toStringAsFixed(2)} for customer "${customer.name}"',
+                      details: 'Added credit of $symbol${amt.toStringAsFixed(2)} for customer "${customer.name}"',
                     );
                   }
 

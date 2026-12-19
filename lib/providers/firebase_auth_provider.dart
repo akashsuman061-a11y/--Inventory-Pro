@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' as auth;
+import '../services/cloud_sync_service.dart';
 import '../services/firebase_auth_service.dart';
 
 class FirebaseAuthProvider with ChangeNotifier {
   final FirebaseAuthService _authService = FirebaseAuthService();
+  final CloudSyncService _syncService = CloudSyncService();
 
   auth.User? _firebaseUser;
   UserProfile? _userProfile;
@@ -29,6 +31,7 @@ class FirebaseAuthProvider with ChangeNotifier {
       _firebaseUser = user;
       if (user != null) {
         _userProfile = await _authService.getUserProfile(user.uid);
+        await _syncService.autoRestoreIfEmpty(user.uid);
       } else {
         _userProfile = null;
       }
@@ -45,6 +48,7 @@ class FirebaseAuthProvider with ChangeNotifier {
       _firebaseUser = credential.user;
       if (_firebaseUser != null) {
         _userProfile = await _authService.getUserProfile(_firebaseUser!.uid);
+        await _syncService.autoRestoreIfEmpty(_firebaseUser!.uid);
       }
       _isLoading = false;
       notifyListeners();

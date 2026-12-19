@@ -35,6 +35,5 @@ class AppRoutes {
   static const String staffDashboard = '/staff/dashboard';
   static const String staffProducts = '/staff/products';
   static const String staffSales = '/staff/sales';
-  static const String staffReceiving = '/staff/receiving';
   static const String staffProfile = '/staff/profile';
 }

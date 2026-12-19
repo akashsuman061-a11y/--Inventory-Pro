@@ -129,8 +129,36 @@ class NotificationService {
         final id = p['id'] as int;
         await checkAndNotifyStockStatus(id);
       }
+      await checkAndNotifyDuePurchases();
     } catch (e) {
       debugPrint('Error scanning products for notifications: $e');
+    }
+  }
+
+  /// Check unpaid purchase orders and notify admin about due payments
+  Future<void> checkAndNotifyDuePurchases() async {
+    try {
+      final db = await _dbHelper.database;
+      final duePurchases = await db.rawQuery('''
+        SELECT p.*, s.name as supplier_name
+        FROM purchases p
+        LEFT JOIN suppliers s ON p.supplier_id = s.id
+        WHERE p.purchase_status != 'Cancelled' AND (p.grand_total - p.paid_amount) > 0.001
+      ''');
+
+      for (final p in duePurchases) {
+        final poNumber = p['purchase_number'] as String? ?? 'PO';
+        final supplierName = p['supplier_name'] as String? ?? 'Supplier';
+        final dueAmount = ((p['grand_total'] as num? ?? 0.0) - (p['paid_amount'] as num? ?? 0.0)).toDouble();
+
+        await createNotification(
+          title: '💳 PAYMENT DUE: PO #$poNumber',
+          message: 'Supplier $supplierName has an unpaid due balance of ₹${dueAmount.toStringAsFixed(2)}. Tap to settle payment.',
+          type: 'purchase_due',
+        );
+      }
+    } catch (e) {
+      debugPrint('Error checking due purchases: $e');
     }
   }
 

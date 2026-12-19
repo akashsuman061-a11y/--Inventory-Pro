@@ -24,8 +24,8 @@ import '../../routes/app_routes.dart';
 import '../../services/invoice_pdf_service.dart';
 import '../../core/widgets/admin_pin_dialog.dart';
 import '../../services/audit_service.dart';
-import '../inventory/barcode_scanner_screen.dart';
 import 'checkout_dialog.dart';
+import 'fast_barcode_scanner_view.dart';
 import 'sale_details_screen.dart';
 
 class SalesScreen extends StatefulWidget {
@@ -42,9 +42,9 @@ class _SalesScreenState extends State<SalesScreen>
   final TextEditingController _barcodeController = TextEditingController();
   final TextEditingController _searchHistoryController = TextEditingController();
   final TextEditingController _historyStartDateController =
-      TextEditingController();
+  TextEditingController();
   final TextEditingController _historyEndDateController =
-      TextEditingController();
+  TextEditingController();
 
   final FocusNode _barcodeFocusNode = FocusNode();
   final FocusNode _barcodeKeyListenerFocusNode = FocusNode();
@@ -66,9 +66,9 @@ class _SalesScreenState extends State<SalesScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     _tabController.addListener(() {
-      if (_tabController.index == 1 && mounted) {
+      if (_tabController.index == 2 && mounted) {
         Provider.of<SaleProvider>(context, listen: false).loadSales();
       }
     });
@@ -115,7 +115,7 @@ class _SalesScreenState extends State<SalesScreen>
   Future<void> _lookupAndAddByBarcode(String code) async {
     final saleProvider = Provider.of<SaleProvider>(context, listen: false);
     final productProvider =
-        Provider.of<ProductProvider>(context, listen: false);
+    Provider.of<ProductProvider>(context, listen: false);
     final product = await productProvider.getProductByBarcode(code);
 
     if (!mounted) return;
@@ -145,14 +145,7 @@ class _SalesScreenState extends State<SalesScreen>
     );
   }
 
-  Future<void> _openCameraScanner() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const BarcodeScannerScreen(mode: 'pos'),
-      ),
-    );
-  }
+
 
   void _showBarcodeNotFoundDialog(String code) {
     showDialog(
@@ -327,7 +320,7 @@ class _SalesScreenState extends State<SalesScreen>
         title: const Text('Cancel Sale'),
         content: Text(
           'Cancel invoice #${sale.invoiceNumber}?\n\n'
-          'Stock will be restored and ledger entries reversed.',
+              'Stock will be restored and ledger entries reversed.',
         ),
         actions: [
           TextButton(
@@ -341,11 +334,11 @@ class _SalesScreenState extends State<SalesScreen>
               if (!mounted) return;
               final auth = Provider.of<AuthProvider>(context, listen: false);
               final productProvider =
-                  Provider.of<ProductProvider>(context, listen: false);
+              Provider.of<ProductProvider>(context, listen: false);
               final saleProvider =
-                  Provider.of<SaleProvider>(context, listen: false);
+              Provider.of<SaleProvider>(context, listen: false);
               final inventoryProvider =
-                  Provider.of<InventoryProvider>(context, listen: false);
+              Provider.of<InventoryProvider>(context, listen: false);
 
               final success = await saleProvider.cancelSale(
                 sale.id!,
@@ -410,7 +403,7 @@ class _SalesScreenState extends State<SalesScreen>
                   ),
                 ),
                 validator: (v) =>
-                    v == null || v.trim().isEmpty ? 'Name required' : null,
+                v == null || v.trim().isEmpty ? 'Name required' : null,
               ),
               const SizedBox(height: 10),
               TextFormField(
@@ -458,7 +451,7 @@ class _SalesScreenState extends State<SalesScreen>
                 updatedAt: now,
               );
               final customerProvider =
-                  Provider.of<CustomerProvider>(ctx, listen: false);
+              Provider.of<CustomerProvider>(ctx, listen: false);
               final success = await customerProvider.addCustomer(customer);
               if (success && ctx.mounted) {
                 Navigator.pop(ctx);
@@ -488,7 +481,7 @@ class _SalesScreenState extends State<SalesScreen>
   void _showDiscountAndPromoDialog() {
     final saleProvider = Provider.of<SaleProvider>(context, listen: false);
     final discountProvider =
-        Provider.of<DiscountProvider>(context, listen: false);
+    Provider.of<DiscountProvider>(context, listen: false);
     final symbol =
         Provider.of<SettingsProvider>(context, listen: false).currencySymbol;
 
@@ -547,7 +540,7 @@ class _SalesScreenState extends State<SalesScreen>
                   TextField(
                     controller: valCtrl,
                     keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
                       labelText: selectedType == 'Percentage'
                           ? 'Discount Percentage (%)'
@@ -567,7 +560,7 @@ class _SalesScreenState extends State<SalesScreen>
                     const Text(
                       'Active Promotions / Offers',
                       style:
-                          TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                     ),
                     const SizedBox(height: 8),
                     ...validPromos.map((DiscountModel promo) {
@@ -594,7 +587,7 @@ class _SalesScreenState extends State<SalesScreen>
                           ),
                           subtitle: Text(
                             '${promo.discountType == "Percentage" ? "${promo.discountValue.toStringAsFixed(0)}% OFF" : "${Formatters.currency(promo.discountValue, symbol: symbol)} OFF"}'
-                            ' • Min: ${Formatters.currency(promo.minPurchaseAmount, symbol: symbol)}',
+                                ' • Min: ${Formatters.currency(promo.minPurchaseAmount, symbol: symbol)}',
                             style: const TextStyle(fontSize: 11.5),
                           ),
                           trailing: ElevatedButton(
@@ -608,13 +601,13 @@ class _SalesScreenState extends State<SalesScreen>
                             onPressed: !eligible && !isApplied
                                 ? null
                                 : () {
-                                    if (isApplied) {
-                                      saleProvider.removePromotion();
-                                    } else {
-                                      saleProvider.applyPromotion(promo);
-                                    }
-                                    Navigator.pop(ctx);
-                                  },
+                              if (isApplied) {
+                                saleProvider.removePromotion();
+                              } else {
+                                saleProvider.applyPromotion(promo);
+                              }
+                              Navigator.pop(ctx);
+                            },
                             child: Text(isApplied ? 'Remove' : 'Apply'),
                           ),
                         ),
@@ -657,14 +650,14 @@ class _SalesScreenState extends State<SalesScreen>
                       ? (subtotal * (v / 100))
                       : v;
                   final discountPercent =
-                      subtotal > 0 ? (discountAmount / subtotal) * 100 : 0.0;
+                  subtotal > 0 ? (discountAmount / subtotal) * 100 : 0.0;
 
                   if (discountPercent > 5.0 || (selectedType == 'Percentage' && v > 5.0)) {
                     final approved = await AdminPinDialog.requestApproval(
                       context,
                       title: 'Discount Cap Override',
                       reason:
-                          'Staff discount cap is 5%. You are attempting to apply a ${discountPercent.toStringAsFixed(1)}% discount. Admin PIN approval is required.',
+                      'Staff discount cap is 5%. You are attempting to apply a ${discountPercent.toStringAsFixed(1)}% discount. Admin PIN approval is required.',
                     );
 
                     if (!approved) {
@@ -687,7 +680,7 @@ class _SalesScreenState extends State<SalesScreen>
                         staffName: auth.currentUser!.name,
                         activityType: 'discount_applied',
                         details:
-                            'Applied ${v}${selectedType == "Percentage" ? "%" : ""} cart discount (Approved by Admin PIN)',
+                        'Applied ${v}${selectedType == "Percentage" ? "%" : ""} cart discount (Approved by Admin PIN)',
                       );
                     }
                   } else {
@@ -697,7 +690,7 @@ class _SalesScreenState extends State<SalesScreen>
                         staffName: auth.currentUser!.name,
                         activityType: 'discount_applied',
                         details:
-                            'Applied ${v}${selectedType == "Percentage" ? "%" : ""} cart discount',
+                        'Applied ${v}${selectedType == "Percentage" ? "%" : ""} cart discount',
                       );
                     }
                   }
@@ -778,14 +771,14 @@ class _SalesScreenState extends State<SalesScreen>
     final symbol =
         Provider.of<SettingsProvider>(context, listen: false).currencySymbol;
     final customerProvider =
-        Provider.of<CustomerProvider>(context, listen: false);
+    Provider.of<CustomerProvider>(context, listen: false);
 
     showDialog(
       context: context,
       builder: (ctx) => Consumer<SaleProvider>(
         builder: (ctx, sp, _) => AlertDialog(
           shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Row(
             children: [
               const Icon(Icons.pause_presentation, color: AppColors.primary),
@@ -797,68 +790,68 @@ class _SalesScreenState extends State<SalesScreen>
             width: 460,
             child: sp.heldCarts.isEmpty
                 ? const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text(
-                      'No bills on hold.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey),
-                    ),
-                  )
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'No bills on hold.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.grey),
+              ),
+            )
                 : ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: sp.heldCarts.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
-                    itemBuilder: (_, idx) {
-                      final h = sp.heldCarts[idx];
-                      final timeStr =
-                          '${h.heldAt.hour.toString().padLeft(2, '0')}:${h.heldAt.minute.toString().padLeft(2, '0')}';
-                      return ListTile(
-                        title: Text(
-                          h.label,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        subtitle: Text(
-                          '${h.items.length} items • ${Formatters.currency(h.estimatedTotal, symbol: symbol)} • $timeStr',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(
-                                Icons.delete_outline,
-                                color: AppColors.danger,
-                                size: 20,
-                              ),
-                              onPressed: () => sp.deleteHeldCart(h.id),
-                            ),
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primary,
-                                foregroundColor: Colors.white,
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              onPressed: () {
-                                final resumed = sp.resumeHeldCart(h.id);
-                                if (resumed != null && mounted) {
-                                  final matchedCust = resumed.customerId != null
-                                      ? customerProvider.customers
-                                          .where((c) =>
-                                              c.id == resumed.customerId)
-                                          .firstOrNull
-                                      : null;
-                                  setState(
-                                      () => _selectedCustomer = matchedCust);
-                                }
-                                Navigator.pop(ctx);
-                              },
-                              child: const Text('Resume'),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+              shrinkWrap: true,
+              itemCount: sp.heldCarts.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (_, idx) {
+                final h = sp.heldCarts[idx];
+                final timeStr =
+                    '${h.heldAt.hour.toString().padLeft(2, '0')}:${h.heldAt.minute.toString().padLeft(2, '0')}';
+                return ListTile(
+                  title: Text(
+                    h.label,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
+                  subtitle: Text(
+                    '${h.items.length} items • ${Formatters.currency(h.estimatedTotal, symbol: symbol)} • $timeStr',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          color: AppColors.danger,
+                          size: 20,
+                        ),
+                        onPressed: () => sp.deleteHeldCart(h.id),
+                      ),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        onPressed: () {
+                          final resumed = sp.resumeHeldCart(h.id);
+                          if (resumed != null && mounted) {
+                            final matchedCust = resumed.customerId != null
+                                ? customerProvider.customers
+                                .where((c) =>
+                            c.id == resumed.customerId)
+                                .firstOrNull
+                                : null;
+                            setState(
+                                    () => _selectedCustomer = matchedCust);
+                          }
+                          Navigator.pop(ctx);
+                        },
+                        child: const Text('Resume'),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
           actions: [
             TextButton(
@@ -923,44 +916,79 @@ class _SalesScreenState extends State<SalesScreen>
         child: Column(
           children: [
             Container(
-            decoration: BoxDecoration(
-              color: theme.cardColor,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: theme.dividerColor.withValues(alpha: 0.35),
+              padding: const EdgeInsets.all(5),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: TabBar(
+                controller: _tabController,
+                labelColor: Colors.white,
+                unselectedLabelColor: theme.brightness == Brightness.dark ? Colors.white60 : AppColors.textSecondary,
+                labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                indicatorSize: TabBarIndicatorSize.tab,
+                indicator: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.35),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                dividerColor: Colors.transparent,
+                tabs: const [
+                  Tab(
+                    height: 44,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.qr_code_scanner_rounded, size: 18),
+                        SizedBox(width: 6),
+                        Text('Scanner'),
+                      ],
+                    ),
+                  ),
+                  Tab(
+                    height: 44,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.point_of_sale_rounded, size: 18),
+                        SizedBox(width: 6),
+                        Text('POS'),
+                      ],
+                    ),
+                  ),
+                  Tab(
+                    height: 44,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.history_rounded, size: 18),
+                        SizedBox(width: 6),
+                        Text('History'),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-            child: TabBar(
-              controller: _tabController,
-              labelColor: AppColors.primary,
-              unselectedLabelColor: AppColors.textSecondary,
-              indicatorColor: AppColors.primary,
-              indicatorWeight: 2.5,
-              dividerColor: Colors.transparent,
-              tabs: const [
-                Tab(
-                  icon: Icon(Icons.point_of_sale, size: 19),
-                  text: 'POS Terminal',
-                ),
-                Tab(
-                  icon: Icon(Icons.history, size: 19),
-                  text: 'Sales History',
-                ),
-              ],
+            const SizedBox(height: 12),
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  const FastBarcodeScannerView(),
+                  isMobile ? _buildMobilePOS(context) : _buildDesktopPOS(context),
+                  _buildSalesHistory(context),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                isMobile ? _buildMobilePOS(context) : _buildDesktopPOS(context),
-                _buildSalesHistory(context),
-              ],
-            ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
@@ -1102,12 +1130,12 @@ class _SalesScreenState extends State<SalesScreen>
                       prefixIcon: const Icon(Icons.search),
                       suffixIcon: _searchProductController.text.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.clear, size: 18),
-                              onPressed: () {
-                                _searchProductController.clear();
-                                productProvider.setSearchQuery('');
-                              },
-                            )
+                        icon: const Icon(Icons.clear, size: 18),
+                        onPressed: () {
+                          _searchProductController.clear();
+                          productProvider.setSearchQuery('');
+                        },
+                      )
                           : null,
                       isDense: true,
                       border: OutlineInputBorder(
@@ -1155,19 +1183,6 @@ class _SalesScreenState extends State<SalesScreen>
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Tooltip(
-                  message: 'Camera Scanner (POS Mode)',
-                  child: IconButton.filled(
-                    style: IconButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    icon: const Icon(Icons.camera_alt),
-                    onPressed: _openCameraScanner,
-                  ),
-                ),
               ],
             ),
             const SizedBox(height: 10),
@@ -1192,7 +1207,7 @@ class _SalesScreenState extends State<SalesScreen>
                           ),
                         ),
                         ...categoryProvider.categories.map(
-                          (cat) => Padding(
+                              (cat) => Padding(
                             padding: const EdgeInsets.only(right: 6),
                             child: FilterChip(
                               label: Text(
@@ -1203,7 +1218,7 @@ class _SalesScreenState extends State<SalesScreen>
                               visualDensity: VisualDensity.compact,
                               onSelected: (_) => setState(() {
                                 _selectedCategoryId =
-                                    _selectedCategoryId == cat.id ? null : cat.id;
+                                _selectedCategoryId == cat.id ? null : cat.id;
                               }),
                             ),
                           ),
@@ -1237,10 +1252,10 @@ class _SalesScreenState extends State<SalesScreen>
               child: productProvider.isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : filteredProducts.isEmpty
-                      ? _buildEmptyProducts()
-                      : (_isGridView
-                          ? _buildProductGrid(filteredProducts, symbol)
-                          : _buildProductList(filteredProducts, symbol)),
+                  ? _buildEmptyProducts()
+                  : (_isGridView
+                  ? _buildProductGrid(filteredProducts, symbol)
+                  : _buildProductList(filteredProducts, symbol)),
             ),
           ],
         ),
@@ -1279,9 +1294,9 @@ class _SalesScreenState extends State<SalesScreen>
 
   Widget _productThumb(String? imagePath, {double size = 52}) {
     final effectiveImage =
-        (imagePath != null && imagePath.trim().isNotEmpty)
-            ? imagePath.trim()
-            : null;
+    (imagePath != null && imagePath.trim().isNotEmpty)
+        ? imagePath.trim()
+        : null;
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
       child: SizedBox(
@@ -1289,195 +1304,115 @@ class _SalesScreenState extends State<SalesScreen>
         height: size,
         child: effectiveImage != null
             ? (effectiveImage.startsWith('http')
-                ? Image.network(
-                    effectiveImage,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      color: AppColors.primary.withValues(alpha: 0.08),
-                      child: const Icon(
-                        Icons.inventory_2,
-                        size: 24,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  )
-                : (File(effectiveImage).existsSync()
-                    ? Image.file(File(effectiveImage), fit: BoxFit.cover)
-                    : Container(
-                        color: AppColors.primary.withValues(alpha: 0.08),
-                        child: const Icon(
-                          Icons.inventory_2,
-                          size: 24,
-                          color: AppColors.primary,
-                        ),
-                      )))
+            ? Image.network(
+          effectiveImage,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Container(
+            color: AppColors.primary.withValues(alpha: 0.08),
+            child: const Icon(
+              Icons.inventory_2,
+              size: 24,
+              color: AppColors.primary,
+            ),
+          ),
+        )
+            : (File(effectiveImage).existsSync()
+            ? Image.file(File(effectiveImage), fit: BoxFit.cover)
             : Container(
-                color: AppColors.primary.withValues(alpha: 0.08),
-                child: const Icon(
-                  Icons.inventory_2,
-                  size: 24,
-                  color: AppColors.primary,
-                ),
-              ),
+          color: AppColors.primary.withValues(alpha: 0.08),
+          child: const Icon(
+            Icons.inventory_2,
+            size: 24,
+            color: AppColors.primary,
+          ),
+        )))
+            : Container(
+          color: AppColors.primary.withValues(alpha: 0.08),
+          child: const Icon(
+            Icons.inventory_2,
+            size: 24,
+            color: AppColors.primary,
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildProductGrid(List<ProductModel> products, String symbol) {
     final saleProvider = Provider.of<SaleProvider>(context);
-    final theme = Theme.of(context);
+    final scheme = Theme.of(context).colorScheme;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cols = constraints.maxWidth > 720
-            ? 4
-            : constraints.maxWidth > 480
-                ? 3
-                : 2;
-        return GridView.builder(
-          padding: const EdgeInsets.only(bottom: 84),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: cols,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 0.88,
-          ),
-          itemCount: products.length,
-          itemBuilder: (context, index) {
-            final p = products[index];
-            final isOos = p.isOutOfStock;
-            final isLow = p.isLowStock;
-            final cartItem = saleProvider.cartItems
-                .where((item) => item.product.id == p.id)
-                .firstOrNull;
-            final inCart = cartItem != null && cartItem.quantity > 0;
-            final cartQty = cartItem?.quantity ?? 0.0;
-            final activePrice = saleProvider.isWholesale && p.wholesalePrice > 0
-                ? p.wholesalePrice
-                : p.sellingPrice;
-            final stockCol = isOos
-                ? AppColors.danger
-                : (isLow ? AppColors.warning : AppColors.success);
+    return GridView.builder(
+      padding: const EdgeInsets.only(bottom: 84),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 220,
+        mainAxisExtent: 172,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+      ),
+      itemCount: products.length,
+      itemBuilder: (context, index) {
+        final p = products[index];
+        final isOos = p.isOutOfStock;
+        final cartItem = saleProvider.cartItems.where((i) => i.product.id == p.id).firstOrNull;
+        final inCart = cartItem != null && cartItem.quantity > 0;
+        final price = saleProvider.isWholesale && p.wholesalePrice > 0
+            ? p.wholesalePrice
+            : p.sellingPrice;
+        final stockColor = isOos
+            ? AppColors.danger
+            : (p.isLowStock ? AppColors.warning : AppColors.success);
 
-            return Material(
-              borderRadius: BorderRadius.circular(12),
-              color: isOos
-                  ? theme.disabledColor.withValues(alpha: 0.08)
-                  : theme.cardColor,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: isOos ? null : () => saleProvider.addToCart(p),
-                child: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: inCart
-                          ? AppColors.primary
-                          : theme.dividerColor.withValues(alpha: 0.35),
-                      width: inCart ? 1.8 : 1,
+        return Opacity(
+          opacity: isOos ? 0.5 : 1,
+          child: Material(
+            color: inCart
+                ? AppColors.primary.withValues(alpha: 0.12)
+                : scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(24),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(24),
+              onTap: isOos ? null : () => saleProvider.addToCart(p),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        _productThumb(p.imagePath, size: 48),
+                        const Spacer(),
+                        if (inCart)
+                          InkWell(
+                            onTap: () => _showEditQtyDialog(context, cartItem),
+                            child: CircleAvatar(
+                              radius: 17,
+                              backgroundColor: AppColors.primary,
+                              child: Text(
+                                Formatters.number(cartItem.quantity),
+                                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _productThumb(p.imagePath, size: 46),
-                          const Spacer(),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: stockCol.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              isOos
-                                  ? 'OOS'
-                                  : '${Formatters.number(p.currentStock)} ${p.unit}',
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.bold,
-                                color: stockCol,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        p.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                          color: isOos ? AppColors.textMuted : null,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        p.sku,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                      const Spacer(),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            Formatters.currency(activePrice, symbol: symbol),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                              fontSize: 13.5,
-                            ),
-                          ),
-                          if (inCart)
-                            InkWell(
-                              onTap: () => _showEditQtyDialog(context, cartItem),
-                              borderRadius: BorderRadius.circular(10),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  'x${Formatters.number(cartQty)}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ),
-                            )
-                          else
-                            Icon(
-                              Icons.add_circle,
-                              color: isOos ? Colors.grey : AppColors.primary,
-                              size: 22,
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
+                    const Spacer(),
+                    Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                    Text(
+                      isOos ? 'Out of stock' : '${Formatters.number(p.currentStock)} ${p.unit} bacha',
+                      maxLines: 1,
+                      style: TextStyle(fontSize: 11, color: stockColor, fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      Formatters.currency(price, symbol: symbol),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppColors.primary),
+                    ),
+                  ],
                 ),
               ),
-            );
-          },
+            ),
+          ),
         );
       },
     );
@@ -1563,10 +1498,10 @@ class _SalesScreenState extends State<SalesScreen>
                               ),
                               decoration: BoxDecoration(
                                 color: (isOos
-                                        ? AppColors.danger
-                                        : (isLow
-                                            ? AppColors.warning
-                                            : AppColors.success))
+                                    ? AppColors.danger
+                                    : (isLow
+                                    ? AppColors.warning
+                                    : AppColors.success))
                                     .withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -1580,8 +1515,8 @@ class _SalesScreenState extends State<SalesScreen>
                                   color: isOos
                                       ? AppColors.danger
                                       : (isLow
-                                          ? AppColors.warning
-                                          : AppColors.success),
+                                      ? AppColors.warning
+                                      : AppColors.success),
                                 ),
                               ),
                             ),
@@ -1732,9 +1667,9 @@ class _SalesScreenState extends State<SalesScreen>
   }
 
   Widget _buildCartPanel(
-    BuildContext context, {
-    VoidCallback? onCheckoutPressed,
-  }) {
+      BuildContext context, {
+        VoidCallback? onCheckoutPressed,
+      }) {
     final saleProvider = Provider.of<SaleProvider>(context);
     final customerProvider = Provider.of<CustomerProvider>(context);
     final settings = Provider.of<SettingsProvider>(context);
@@ -1926,7 +1861,7 @@ class _SalesScreenState extends State<SalesScreen>
                         child: Text('Walk-In Customer'),
                       ),
                       ...customerProvider.customers.map(
-                        (c) => DropdownMenuItem(
+                            (c) => DropdownMenuItem(
                           value: c,
                           child: Text(
                             '${c.name}${c.phone != null ? " (${c.phone})" : ""}',
@@ -1999,11 +1934,11 @@ class _SalesScreenState extends State<SalesScreen>
               child: saleProvider.cartItems.isEmpty
                   ? _buildEmptyCart()
                   : ListView.separated(
-                      itemCount: saleProvider.cartItems.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
-                      itemBuilder: (context, index) =>
-                          _buildCartItem(context, index, symbol),
-                    ),
+                itemCount: saleProvider.cartItems.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                itemBuilder: (context, index) =>
+                    _buildCartItem(context, index, symbol),
+              ),
             ),
             const Divider(height: 16),
             _buildTotalsSection(saleProvider, symbol),
@@ -2073,30 +2008,37 @@ class _SalesScreenState extends State<SalesScreen>
   }
 
   Widget _buildEmptyCart() {
-    return const Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.shopping_cart_outlined,
-            size: 52,
-            color: AppColors.textMuted,
+    return Center(
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        child: Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: const [
+              Icon(
+                Icons.shopping_cart_outlined,
+                size: 40,
+                color: AppColors.textMuted,
+              ),
+              SizedBox(height: 6),
+              Text(
+                'Cart is empty',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
+              SizedBox(height: 2),
+              Text(
+                'Tap a product or scan a barcode to add items.',
+                style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                textAlign: TextAlign.center,
+              ),
+            ],
           ),
-          SizedBox(height: 10),
-          Text(
-            'Cart is empty',
-            style: TextStyle(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          SizedBox(height: 2),
-          Text(
-            'Tap a product or scan a barcode to add items.',
-            style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
-            textAlign: TextAlign.center,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -2104,165 +2046,69 @@ class _SalesScreenState extends State<SalesScreen>
   Widget _buildCartItem(BuildContext context, int index, String symbol) {
     final saleProvider = Provider.of<SaleProvider>(context, listen: false);
     final item = saleProvider.cartItems[index];
+    final p = item.product;
+    final scheme = Theme.of(context).colorScheme;
+
+    Widget step(IconData icon, double qty) => IconButton(
+      visualDensity: VisualDensity.compact,
+      icon: Icon(icon, size: 16),
+      onPressed: () => saleProvider.updateCartQuantity(p.id!, qty),
+    );
 
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.grey.withValues(alpha: 0.22)),
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(16),
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.product.name,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13.5,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'SKU: ${item.product.sku} • ${item.product.unit}',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                Text(
-                  'Stock: ${Formatters.number(item.product.currentStock)} ${item.product.unit}',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    color: item.product.isLowStock
-                        ? AppColors.warning
-                        : AppColors.textMuted,
-                  ),
-                ),
-                if (item.product.gstRate > 0)
-                  Text(
-                    'GST ${item.product.gstRate.toStringAsFixed(0)}%: +${Formatters.currency(item.gstAmount, symbol: symbol)}',
-                    style: const TextStyle(fontSize: 10.5, color: AppColors.info),
-                  ),
-                if (item.itemDiscount > 0)
-                  Text(
-                    'Item Disc: -${Formatters.currency(item.itemDiscount, symbol: symbol)}/unit',
-                    style: const TextStyle(
-                      fontSize: 10.5,
-                      color: AppColors.success,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          Row(
             children: [
-              GestureDetector(
+              Expanded(
+                child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+              ),
+              const SizedBox(width: 8),
+              Text(Formatters.currency(item.totalPrice, symbol: symbol), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: AppColors.primary)),
+              const SizedBox(width: 4),
+              InkWell(
+                onTap: () => saleProvider.removeFromCart(p.id!),
+                child: const Padding(
+                  padding: EdgeInsets.all(4),
+                  child: Icon(Icons.close, size: 16, color: AppColors.danger),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'SKU: ${p.sku} | Stock: ${Formatters.number(p.currentStock)} ${p.unit}${item.product.gstRate > 0 ? ' | GST: ${p.gstRate}%' : ''}',
+            style: TextStyle(fontSize: 10.5, color: p.isLowStock ? AppColors.warning : AppColors.textMuted),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              InkWell(
                 onTap: () => _showEditPriceDialog(context, item, symbol),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      Formatters.currency(item.netUnitPrice, symbol: symbol),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(width: 3),
-                    const Icon(
-                      Icons.edit_outlined,
-                      size: 12,
-                      color: AppColors.textMuted,
-                    ),
-                  ],
+                child: Text(
+                  'Price: ${Formatters.currency(item.netUnitPrice, symbol: symbol)} ✎',
+                  style: const TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.w600),
                 ),
               ),
-              const SizedBox(height: 6),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 26,
-                    height: 26,
-                    child: IconButton(
-                      padding: EdgeInsets.zero,
-                      icon: const Icon(Icons.remove_circle_outline, size: 20),
-                      onPressed: () => saleProvider.updateCartQuantity(
-                        item.product.id!,
-                        item.quantity - 1,
-                      ),
-                    ),
-                  ),
-                  InkWell(
-                    onTap: () => _showEditQtyDialog(context, item),
-                    borderRadius: BorderRadius.circular(6),
-                    child: Container(
-                      constraints: const BoxConstraints(minWidth: 40),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: Colors.grey.withValues(alpha: 0.4),
-                        ),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        Formatters.number(item.quantity),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 26,
-                    height: 26,
-                    child: IconButton(
-                      padding: EdgeInsets.zero,
-                      icon: const Icon(Icons.add_circle_outline, size: 20),
-                      onPressed: () => saleProvider.updateCartQuantity(
-                        item.product.id!,
-                        item.quantity + 1,
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 26,
-                    height: 26,
-                    child: IconButton(
-                      padding: EdgeInsets.zero,
-                      icon: const Icon(
-                        Icons.close,
-                        color: AppColors.danger,
-                        size: 18,
-                      ),
-                      onPressed: () =>
-                          saleProvider.removeFromCart(item.product.id!),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                Formatters.currency(item.totalPrice, symbol: symbol),
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primary,
-                  fontSize: 13.5,
+              const Spacer(),
+              step(Icons.remove, item.quantity - 1),
+              InkWell(
+                onTap: () => _showEditQtyDialog(context, item),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  child: Text(Formatters.number(item.quantity), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
                 ),
               ),
+              step(Icons.add, item.quantity + 1),
             ],
           ),
         ],
@@ -2291,11 +2137,11 @@ class _SalesScreenState extends State<SalesScreen>
             TextField(
               controller: ctrl,
               keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+              const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
                 labelText: 'Quantity (${item.product.unit})',
                 border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),
               autofocus: true,
             ),
@@ -2322,9 +2168,9 @@ class _SalesScreenState extends State<SalesScreen>
 
   void _showEditPriceDialog(BuildContext context, CartItem item, String symbol) {
     final priceCtrl =
-        TextEditingController(text: item.unitPrice.toStringAsFixed(2));
+    TextEditingController(text: item.unitPrice.toStringAsFixed(2));
     final discCtrl =
-        TextEditingController(text: item.itemDiscount.toStringAsFixed(2));
+    TextEditingController(text: item.itemDiscount.toStringAsFixed(2));
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -2336,12 +2182,12 @@ class _SalesScreenState extends State<SalesScreen>
             TextField(
               controller: priceCtrl,
               keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+              const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
                 labelText: 'Unit Price ($symbol)',
                 prefixIcon: const Icon(Icons.payments_outlined),
                 border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),
               autofocus: true,
             ),
@@ -2349,12 +2195,12 @@ class _SalesScreenState extends State<SalesScreen>
             TextField(
               controller: discCtrl,
               keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+              const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
                 labelText: 'Per-Unit Discount ($symbol)',
                 prefixIcon: const Icon(Icons.discount_outlined),
                 border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),
             ),
           ],
@@ -2388,7 +2234,7 @@ class _SalesScreenState extends State<SalesScreen>
                     context,
                     title: 'Item Discount Cap Override',
                     reason:
-                        'Staff per-item discount cap is 5%. Admin PIN approval is required.',
+                    'Staff per-item discount cap is 5%. Admin PIN approval is required.',
                   );
                   if (!approved) return;
                 }
@@ -2407,83 +2253,37 @@ class _SalesScreenState extends State<SalesScreen>
   }
 
   Widget _buildTotalsSection(SaleProvider sp, String symbol) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.12)),
+    Widget line(String label, String value) => Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+          Text(value, style: const TextStyle(color: Colors.white, fontSize: 12.5)),
+        ],
       ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(24)),
       child: Column(
         children: [
+          line('Subtotal (${sp.cartItems.length} items)', Formatters.currency(sp.subtotal, symbol: symbol)),
+          if (sp.totalGst > 0) line('GST', Formatters.currency(sp.totalGst, symbol: symbol)),
+          if (sp.calculatedDiscount > 0)
+            line(
+              sp.appliedPromotion != null ? 'Promo (${sp.appliedPromotion!.name})' : 'Discount',
+              '-${Formatters.currency(sp.calculatedDiscount, symbol: symbol)}',
+            ),
+          const SizedBox(height: 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Subtotal (${sp.cartItems.length} items)',
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 13,
-                ),
-              ),
-              Text(
-                Formatters.currency(sp.subtotal, symbol: symbol),
-                style: const TextStyle(fontSize: 13),
-              ),
-            ],
-          ),
-          if (sp.totalGst > 0) ...[
-            const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'GST',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-                ),
-                Text(
-                  Formatters.currency(sp.totalGst, symbol: symbol),
-                  style: const TextStyle(color: AppColors.info, fontSize: 13),
-                ),
-              ],
-            ),
-          ],
-          if (sp.calculatedDiscount > 0) ...[
-            const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  sp.appliedPromotion != null
-                      ? 'Promo (${sp.appliedPromotion!.name})'
-                      : 'Discount',
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 13,
-                  ),
-                ),
-                Text(
-                  '-${Formatters.currency(sp.calculatedDiscount, symbol: symbol)}',
-                  style: const TextStyle(color: AppColors.success, fontSize: 13),
-                ),
-              ],
-            ),
-          ],
-          const Divider(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Grand Total',
-                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
-              ),
+              const Text('Grand Total', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
               Text(
                 Formatters.currency(sp.grandTotal, symbol: symbol),
-                style: const TextStyle(
-                  fontSize: 18.5,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primary,
-                ),
+                style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900),
               ),
             ],
           ),
@@ -2502,12 +2302,12 @@ class _SalesScreenState extends State<SalesScreen>
         .where((s) => s.paymentStatus != 'Cancelled')
         .toList();
     final totalRevenue =
-        activeSales.fold<double>(0.0, (sum, s) => sum + s.grandTotal);
+    activeSales.fold<double>(0.0, (sum, s) => sum + s.grandTotal);
     final totalCollected =
-        activeSales.fold<double>(0.0, (sum, s) => sum + s.paidAmount);
+    activeSales.fold<double>(0.0, (sum, s) => sum + s.paidAmount);
     final totalDue = activeSales.fold<double>(
       0.0,
-      (sum, s) => sum + (s.dueAmount > 0 ? s.dueAmount : 0.0),
+          (sum, s) => sum + (s.dueAmount > 0 ? s.dueAmount : 0.0),
     );
 
     return SingleChildScrollView(
@@ -2721,21 +2521,21 @@ class _SalesScreenState extends State<SalesScreen>
                             ),
                             suffixIcon: _historyStartDate.isNotEmpty
                                 ? IconButton(
-                                    icon: const Icon(Icons.clear, size: 16),
-                                    onPressed: () {
-                                      setState(() {
-                                        _quickDateRange = 'custom';
-                                        _historyStartDate = '';
-                                        _historyStartDateController.clear();
-                                      });
-                                      saleProvider.loadSales(
-                                        query: _searchHistoryController.text,
-                                        statusFilter: _historyStatusFilter,
-                                        endDate: _historyEndDate,
-                                        pricingTypeFilter: _historyPricingFilter,
-                                      );
-                                    },
-                                  )
+                              icon: const Icon(Icons.clear, size: 16),
+                              onPressed: () {
+                                setState(() {
+                                  _quickDateRange = 'custom';
+                                  _historyStartDate = '';
+                                  _historyStartDateController.clear();
+                                });
+                                saleProvider.loadSales(
+                                  query: _searchHistoryController.text,
+                                  statusFilter: _historyStatusFilter,
+                                  endDate: _historyEndDate,
+                                  pricingTypeFilter: _historyPricingFilter,
+                                );
+                              },
+                            )
                                 : null,
                           ),
                           controller: _historyStartDateController,
@@ -2778,21 +2578,21 @@ class _SalesScreenState extends State<SalesScreen>
                             ),
                             suffixIcon: _historyEndDate.isNotEmpty
                                 ? IconButton(
-                                    icon: const Icon(Icons.clear, size: 16),
-                                    onPressed: () {
-                                      setState(() {
-                                        _quickDateRange = 'custom';
-                                        _historyEndDate = '';
-                                        _historyEndDateController.clear();
-                                      });
-                                      saleProvider.loadSales(
-                                        query: _searchHistoryController.text,
-                                        statusFilter: _historyStatusFilter,
-                                        startDate: _historyStartDate,
-                                        pricingTypeFilter: _historyPricingFilter,
-                                      );
-                                    },
-                                  )
+                              icon: const Icon(Icons.clear, size: 16),
+                              onPressed: () {
+                                setState(() {
+                                  _quickDateRange = 'custom';
+                                  _historyEndDate = '';
+                                  _historyEndDateController.clear();
+                                });
+                                saleProvider.loadSales(
+                                  query: _searchHistoryController.text,
+                                  statusFilter: _historyStatusFilter,
+                                  startDate: _historyStartDate,
+                                  pricingTypeFilter: _historyPricingFilter,
+                                );
+                              },
+                            )
                                 : null,
                           ),
                           controller: _historyEndDateController,
@@ -2838,45 +2638,45 @@ class _SalesScreenState extends State<SalesScreen>
             ),
             child: saleProvider.isLoading
                 ? const SizedBox(
-                    height: 180,
-                    child: Center(child: CircularProgressIndicator()),
-                  )
+              height: 180,
+              child: Center(child: CircularProgressIndicator()),
+            )
                 : saleProvider.sales.isEmpty
-                    ? const SizedBox(
-                        height: 180,
-                        child: Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.receipt_long,
-                                size: 56,
-                                color: AppColors.textMuted,
-                              ),
-                              SizedBox(height: 10),
-                              Text(
-                                'No sales found',
-                                style: TextStyle(color: AppColors.textSecondary),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    : ListView.separated(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        itemCount: saleProvider.sales.length,
-                        separatorBuilder: (_, __) => const Divider(
-                          height: 1,
-                          indent: 16,
-                          endIndent: 16,
-                        ),
-                        itemBuilder: (context, index) {
-                          final s = saleProvider.sales[index];
-                          return _buildSaleHistoryTile(context, s, symbol);
-                        },
-                      ),
+                ? const SizedBox(
+              height: 180,
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.receipt_long,
+                      size: 56,
+                      color: AppColors.textMuted,
+                    ),
+                    SizedBox(height: 10),
+                    Text(
+                      'No sales found',
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+            )
+                : ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              itemCount: saleProvider.sales.length,
+              separatorBuilder: (_, __) => const Divider(
+                height: 1,
+                indent: 16,
+                endIndent: 16,
+              ),
+              itemBuilder: (context, index) {
+                final s = saleProvider.sales[index];
+                return _buildSaleHistoryTile(context, s, symbol);
+              },
+            ),
           ),
         ],
       ),
@@ -2960,10 +2760,10 @@ class _SalesScreenState extends State<SalesScreen>
   }
 
   Widget _buildSaleHistoryTile(
-    BuildContext context,
-    SaleModel s,
-    String symbol,
-  ) {
+      BuildContext context,
+      SaleModel s,
+      String symbol,
+      ) {
     final isCancelled = s.paymentStatus == 'Cancelled';
     final isPaid = s.paymentStatus == 'Paid';
     final isPartial = s.paymentStatus == 'Partially Paid';
@@ -2971,10 +2771,10 @@ class _SalesScreenState extends State<SalesScreen>
     final Color statusColor = isPaid
         ? AppColors.success
         : isCancelled
-            ? AppColors.danger
-            : isPartial
-                ? AppColors.warning
-                : AppColors.info;
+        ? AppColors.danger
+        : isPartial
+        ? AppColors.warning
+        : AppColors.info;
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -2984,8 +2784,8 @@ class _SalesScreenState extends State<SalesScreen>
           isCancelled
               ? Icons.cancel
               : isPaid
-                  ? Icons.check_circle
-                  : Icons.access_time,
+              ? Icons.check_circle
+              : Icons.access_time,
           color: statusColor,
           size: 20,
         ),

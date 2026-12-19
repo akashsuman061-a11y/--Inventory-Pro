@@ -69,7 +69,8 @@ class ThemeProvider with ChangeNotifier {
         ? Brightness.dark
         : _themeMode == ThemeMode.light
             ? Brightness.light
-            : MediaQuery.platformBrightnessOf(context);
+            : (MediaQuery.maybeOf(context)?.platformBrightness ??
+                WidgetsBinding.instance.platformDispatcher.platformBrightness);
     return AppTheme.getTheme(brightness, _primaryColor);
   }
 }

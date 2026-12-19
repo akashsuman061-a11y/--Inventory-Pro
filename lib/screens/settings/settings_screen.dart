@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import '../../components/app_layout.dart';
 import '../../core/constants/app_colors.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/product_provider.dart';
 import '../../providers/report_provider.dart';
 import '../../providers/settings_provider.dart';
@@ -972,14 +973,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             _sectionHeader(
               icon: Icons.info_outline_rounded,
-              title: 'About StockMaster',
+              title: 'About Stockly',
               subtitle: 'Application information and support',
             ),
             const Divider(height: 24),
             const _InfoRow(
+              icon: Icons.person_outline_rounded,
+              label: 'Developer',
+              value: 'AKASH SUMAN',
+            ),
+            const SizedBox(height: 12),
+            const _InfoRow(
               icon: Icons.inventory_2_outlined,
               label: 'Product',
-              value: 'StockMaster Inventory Management',
+              value: 'Stockly Inventory Management',
             ),
             const SizedBox(height: 12),
             const _InfoRow(
@@ -1015,6 +1022,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _buildStaffManagementCard() {
+    final isAdmin = Provider.of<AuthProvider>(context, listen: false).isAdmin;
+    if (!isAdmin) return const SizedBox.shrink();
+
+    return Card(
+      elevation: 1.5,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _sectionHeader(
+              icon: Icons.people_alt_outlined,
+              title: 'Staff Accounts & Access',
+              subtitle: 'Create staff accounts and manage permissions',
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Create new Staff accounts with custom passwords, manage active staff members, and assign role access.',
+              style: TextStyle(fontSize: 12.5, color: Colors.grey, height: 1.4),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              ),
+              onPressed: () => Navigator.pushNamed(context, AppRoutes.adminStaff),
+              icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+              label: const Text('Manage & Create Staff Accounts'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
@@ -1034,7 +1080,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   Expanded(
                     flex: 7,
-                    child: _buildBusinessProfileCard(),
+                    child: Column(
+                      children: [
+                        _buildBusinessProfileCard(),
+                        const SizedBox(height: 20),
+                        _buildStaffManagementCard(),
+                      ],
+                    ),
                   ),
                   const SizedBox(width: 20),
                   Expanded(
@@ -1056,6 +1108,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             return Column(
               children: [
                 _buildBusinessProfileCard(),
+                const SizedBox(height: 20),
+                _buildStaffManagementCard(),
                 const SizedBox(height: 20),
                 _buildAppearanceCard(themeProvider),
                 const SizedBox(height: 20),

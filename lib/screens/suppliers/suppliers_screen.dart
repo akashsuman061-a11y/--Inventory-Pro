@@ -88,7 +88,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
               Navigator.pop(ctx);
               final provider = Provider.of<SupplierProvider>(context, listen: false);
               final success = await provider.deleteSupplier(supplier.id!);
-              if (mounted) {
+              if (mounted && context.mounted) {
                 if (success) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Supplier removed or archived successfully'), backgroundColor: AppColors.success),
@@ -142,8 +142,10 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: () async {
-          await Provider.of<SupplierProvider>(context, listen: false).loadSuppliers();
-          await Provider.of<PurchaseProvider>(context, listen: false).loadPurchases();
+          final supplierProv = Provider.of<SupplierProvider>(context, listen: false);
+          final purchaseProv = Provider.of<PurchaseProvider>(context, listen: false);
+          await supplierProv.loadSuppliers();
+          await purchaseProv.loadPurchases();
         },
         child: Stack(
           children: [
@@ -194,7 +196,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                           );
 
                           final statusDropdown = DropdownButtonFormField<String>(
-                            value: supplierProvider.statusFilter,
+                            initialValue: supplierProvider.statusFilter,
                             isExpanded: true,
                             decoration: const InputDecoration(labelText: 'Status Filter', isDense: true),
                             items: const [
@@ -209,7 +211,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                           );
 
                           final sortDropdown = DropdownButtonFormField<String>(
-                            value: supplierProvider.sortBy,
+                            initialValue: supplierProvider.sortBy,
                             isExpanded: true,
                             decoration: const InputDecoration(labelText: 'Sort By', isDense: true),
                             items: const [

@@ -1,5 +1,6 @@
 import 'package:csv/csv.dart';
 
+import '../core/utils/barcode_utils.dart';
 import '../models/product_model.dart';
 import 'product_service.dart';
 
@@ -37,7 +38,8 @@ class CsvService {
       'Min Stock',
       'Unit',
       'Status',
-      'Description'
+      'Description',
+      'Image URL'
     ]);
 
     for (var p in products) {
@@ -56,7 +58,8 @@ class CsvService {
         p.minStock,
         p.unit,
         p.status,
-        p.description ?? ''
+        p.description ?? '',
+        p.imagePath ?? ''
       ]);
     }
 
@@ -88,6 +91,11 @@ class CsvService {
     int stockColIdx = headerRow.indexWhere((h) => h.contains('opening stock') || h.contains('current stock') || h == 'stock');
     if (stockColIdx == -1) stockColIdx = 10;
 
+    int imgColIdx = headerRow.indexWhere((h) => h.contains('image') || h.contains('img') || h.contains('photo') || h.contains('picture'));
+    if (imgColIdx == -1 && headerRow.length > 15) {
+      imgColIdx = 15;
+    }
+
     final now = DateTime.now().toIso8601String();
 
     for (int i = 1; i < rawRows.length; i++) {
@@ -116,6 +124,22 @@ class CsvService {
       final unit = row.length > stockColIdx + 2 ? row[stockColIdx + 2].toString().trim() : 'pcs';
       final status = row.length > stockColIdx + 3 ? row[stockColIdx + 3].toString().trim() : 'active';
       final description = row.length > stockColIdx + 4 ? row[stockColIdx + 4].toString().trim() : '';
+
+      String? imagePath;
+      if (imgColIdx != -1 && row.length > imgColIdx) {
+        final val = row[imgColIdx].toString().trim();
+        if (val.isNotEmpty) imagePath = val;
+      }
+      if (imagePath == null || imagePath.isEmpty) {
+        // Smart fallback: search cell values for any URL or image path string
+        for (var cell in row) {
+          final s = cell.toString().trim();
+          if (s.startsWith('http://') || s.startsWith('https://') || s.endsWith('.png') || s.endsWith('.jpg') || s.endsWith('.jpeg') || s.endsWith('.webp')) {
+            imagePath = s;
+            break;
+          }
+        }
+      }
 
       if (name.isEmpty) {
         errors.add('Row $rowNum: Product Name is required.');
@@ -152,14 +176,18 @@ class CsvService {
         continue;
       }
 
-      if (barcode.isNotEmpty) {
-        final barcodeLower = barcode.toLowerCase();
+      String finalBarcode = barcode.isNotEmpty ? barcode.trim() : '';
+      if (finalBarcode.isEmpty) {
+        final seed = '890${(DateTime.now().millisecondsSinceEpoch + i * 37).toString().substring(4, 13)}';
+        finalBarcode = BarcodeUtils.generateEan13WithCheckDigit(seed);
+      } else {
+        final barcodeLower = finalBarcode.toLowerCase();
         if (seenBarcodesInFile.contains(barcodeLower)) {
-          errors.add('Row $rowNum: Duplicate Barcode "$barcode" found within CSV file.');
+          errors.add('Row $rowNum: Duplicate Barcode "$finalBarcode" found within CSV file.');
           continue;
         }
         if (existingBarcodes.contains(barcodeLower)) {
-          errors.add('Row $rowNum: Barcode "$barcode" already exists in database.');
+          errors.add('Row $rowNum: Barcode "$finalBarcode" already exists in database.');
           continue;
         }
         seenBarcodesInFile.add(barcodeLower);
@@ -170,10 +198,11 @@ class CsvService {
       validProducts.add(ProductModel(
         name: name,
         sku: sku,
-        barcode: barcode.isNotEmpty ? barcode : null,
+        barcode: finalBarcode,
         categoryId: 1,
         categoryName: category.isNotEmpty ? category : 'General',
         brand: brand.isNotEmpty ? brand : null,
+        imagePath: (imagePath != null && imagePath.trim().isNotEmpty) ? imagePath.trim() : null,
         purchasePrice: purchasePrice,
         sellingPrice: sellingPrice,
         wholesalePrice: wholesalePrice,

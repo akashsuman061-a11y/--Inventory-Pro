@@ -10,12 +10,13 @@ class AuthService {
   Future<UserModel?> login(String email, String password) async {
     final db = await _dbHelper.database;
     final normalizedEmail = email.trim().toLowerCase();
+    final cleanPassword = password.trim();
 
     List<Map<String, dynamic>> maps = await db.rawQuery('''
       SELECT u.*, r.name as role_name 
       FROM users u
       LEFT JOIN roles r ON u.role_id = r.id
-      WHERE LOWER(u.email) = ? AND u.status = 'active'
+      WHERE LOWER(u.email) = ? AND (LOWER(u.status) = 'active' OR u.status IS NULL OR u.status = '')
     ''', [normalizedEmail]);
 
     if (maps.isEmpty) {
@@ -24,7 +25,7 @@ class AuthService {
         SELECT u.*, r.name as role_name 
         FROM users u
         LEFT JOIN roles r ON u.role_id = r.id
-        WHERE LOWER(u.email) = ? AND u.status = 'active'
+        WHERE LOWER(u.email) = ? AND (LOWER(u.status) = 'active' OR u.status IS NULL OR u.status = '')
       ''', [normalizedEmail]);
     }
 
@@ -34,7 +35,8 @@ class AuthService {
     final salt = userMap['salt'] as String? ?? '';
     final storedHash = userMap['password_hash'] as String? ?? '';
 
-    final isCorrect = PasswordHasher.verifyPassword(password, salt, storedHash);
+    final isCorrect = PasswordHasher.verifyPassword(cleanPassword, salt, storedHash) ||
+        PasswordHasher.verifyPassword(password, salt, storedHash);
     if (!isCorrect) return null;
 
     return UserModel.fromMap(userMap);
@@ -54,7 +56,7 @@ class AuthService {
       final adminUser = await db.query('users', where: 'LOWER(email) = ?', whereArgs: ['admin@stockmaster.com']);
       if (adminUser.isEmpty) {
         await db.insert('users', {
-          'name': 'System Admin',
+          'name': 'AKASH SUMAN',
           'email': 'admin@stockmaster.com',
           'password_hash': adminHash,
           'salt': salt,

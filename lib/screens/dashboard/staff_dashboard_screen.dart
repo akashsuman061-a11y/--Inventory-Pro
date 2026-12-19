@@ -62,130 +62,106 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
       body: firstLoad
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
-              onRefresh: _refresh,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.only(bottom: 28),
-                child: Column(
+        onRefresh: _refresh,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (staffDash.isLoading)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: ClipRRect(
+                    borderRadius:
+                    const BorderRadius.all(Radius.circular(8)),
+                    child: LinearProgressIndicator(
+                      minHeight: 3,
+                      color: Theme.of(context).colorScheme.primary,
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .primary
+                          .withValues(alpha: 0.16),
+                    ),
+                  ),
+                ),
+
+              // 1. Royal Executive Header Banner
+              _Reveal(
+                index: section++,
+                child: _buildHeaderBanner(context, userName, data, symbol),
+              ),
+              const SizedBox(height: 18),
+
+              // 2. 4 Primary KPI Cards
+              _Reveal(
+                index: section++,
+                child: _build4KpiCards(context, data, symbol),
+              ),
+              const SizedBox(height: 22),
+
+              // 3. Quick Actions Grid
+              _Reveal(
+                index: section++,
+                child: _buildQuickActionsGrid(context),
+              ),
+              const SizedBox(height: 22),
+
+              // 4. Recent Activity
+              _Reveal(
+                index: section++,
+                child: _buildMyRecentActivity(
+                  context,
+                  staffDash,
+                ),
+              ),
+              const SizedBox(height: 22),
+
+              // 5. Low Stock Alerts & Recent Sales Summary
+              _Reveal(
+                index: section++,
+                child: desktop
+                    ? Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (staffDash.isLoading)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: ClipRRect(
-                          borderRadius:
-                              const BorderRadius.all(Radius.circular(8)),
-                          child: LinearProgressIndicator(
-                            minHeight: 3,
-                            color: Theme.of(context).colorScheme.primary,
-                            backgroundColor: Theme.of(context)
-                                .colorScheme
-                                .primary
-                                .withValues(alpha: 0.16),
-                          ),
-                        ),
+                    Expanded(
+                      child: _buildLowStockSection(
+                        context,
+                        staffDash,
                       ),
-
-                    // 1. Royal Executive Header Banner
-                    _Reveal(
-                      index: section++,
-                      child: _buildHeaderBanner(context, userName, data, symbol),
                     ),
+                    const SizedBox(width: 18),
+                    Expanded(
+                      child: _buildMyRecentSales(
+                        context,
+                        staffDash,
+                        symbol,
+                      ),
+                    ),
+                  ],
+                )
+                    : Column(
+                  children: [
+                    _buildLowStockSection(context, staffDash),
                     const SizedBox(height: 18),
-
-                    // 2. 4 Primary KPI Cards
-                    _Reveal(
-                      index: section++,
-                      child: _build4KpiCards(context, data, symbol),
-                    ),
-                    const SizedBox(height: 22),
-
-                    // 3. Quick Actions Grid
-                    _Reveal(
-                      index: section++,
-                      child: _buildQuickActionsGrid(context),
-                    ),
-                    const SizedBox(height: 22),
-
-                    // 4. Pending Stock Receiving List & Recent Activity
-                    _Reveal(
-                      index: section++,
-                      child: desktop
-                          ? Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  flex: 3,
-                                  child: _buildPendingReceivingList(
-                                    context,
-                                    staffDash,
-                                  ),
-                                ),
-                                const SizedBox(width: 18),
-                                Expanded(
-                                  flex: 2,
-                                  child: _buildMyRecentActivity(
-                                    context,
-                                    staffDash,
-                                  ),
-                                ),
-                              ],
-                            )
-                          : Column(
-                              children: [
-                                _buildPendingReceivingList(context, staffDash),
-                                const SizedBox(height: 18),
-                                _buildMyRecentActivity(context, staffDash),
-                              ],
-                            ),
-                    ),
-                    const SizedBox(height: 22),
-
-                    // 5. Low Stock Alerts & Recent Sales Summary
-                    _Reveal(
-                      index: section++,
-                      child: desktop
-                          ? Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: _buildLowStockSection(
-                                    context,
-                                    staffDash,
-                                  ),
-                                ),
-                                const SizedBox(width: 18),
-                                Expanded(
-                                  child: _buildMyRecentSales(
-                                    context,
-                                    staffDash,
-                                    symbol,
-                                  ),
-                                ),
-                              ],
-                            )
-                          : Column(
-                              children: [
-                                _buildLowStockSection(context, staffDash),
-                                const SizedBox(height: 18),
-                                _buildMyRecentSales(context, staffDash, symbol),
-                              ],
-                            ),
-                    ),
+                    _buildMyRecentSales(context, staffDash, symbol),
                   ],
                 ),
               ),
-            ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
   // ─────────────────── 1. 2026 Primary Header Banner ───────────────────
   Widget _buildHeaderBanner(
-    BuildContext context,
-    String userName,
-    StaffDashboardData? data,
-    String symbol,
-  ) {
+      BuildContext context,
+      String userName,
+      StaffDashboardData? data,
+      String symbol,
+      ) {
     final dateStr = DateFormat('EEEE, MMM d, yyyy').format(DateTime.now());
     final primary = Theme.of(context).colorScheme.primary;
     final accent = Theme.of(context).colorScheme.secondary;
@@ -364,10 +340,10 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
 
   // ─────────────────── 2. 4 Primary KPI Cards ───────────────────
   Widget _build4KpiCards(
-    BuildContext context,
-    StaffDashboardData? data,
-    String symbol,
-  ) {
+      BuildContext context,
+      StaffDashboardData? data,
+      String symbol,
+      ) {
     if (data == null) return const SizedBox.shrink();
 
     final kpis = <_KpiItem>[
@@ -408,16 +384,12 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
     return LayoutBuilder(
       builder: (context, c) {
         final w = c.maxWidth;
-        final cols = w >= 900 ? 4 : (w >= 540 ? 2 : 1);
+        final cols = w >= 900 ? 4 : 2;
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: cols,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            mainAxisExtent: 122,
-          ),
+          padding: EdgeInsets.zero,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols, crossAxisSpacing: 8, mainAxisSpacing: 8, mainAxisExtent: 70),
           itemCount: kpis.length,
           itemBuilder: (context, i) => _renderKpiCard(context, kpis[i]),
         );
@@ -426,76 +398,22 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
   }
 
   Widget _renderKpiCard(BuildContext context, _KpiItem k) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: dark ? Colors.white12 : Colors.black.withValues(alpha: 0.06),
-        ),
-        boxShadow: dark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 14,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(color: k.color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(18)),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: k.bgColor,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(k.icon, color: k.color, size: 20),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  k.title,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: dark ? Colors.white70 : Colors.black87,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              k.value,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: k.color,
-              ),
+          Icon(k.icon, color: k.color, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(k.value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: k.color))),
+                Text(k.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, height: 1.15, fontWeight: FontWeight.w600, color: _muted(context))),
+              ],
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            k.unit,
-            style: TextStyle(
-              fontSize: 11,
-              color: dark ? Colors.white54 : Colors.black54,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
@@ -512,12 +430,6 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
         route: AppRoutes.sales,
       ),
       _QuickAction(
-        label: 'Receive Stock',
-        icon: Icons.move_to_inbox_rounded,
-        color: Colors.teal,
-        route: AppRoutes.staffReceiving,
-      ),
-      _QuickAction(
         label: 'Stock Lookup',
         icon: Icons.inventory_2_rounded,
         color: AppColors.primary,
@@ -530,201 +442,32 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
         route: AppRoutes.customers,
       ),
     ];
-
-    return _card(
-      context,
-      child: Column(
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle(
-            context,
-            Icons.flash_on_rounded,
-            'Quick Actions',
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          const SizedBox(height: 14),
-          LayoutBuilder(
-            builder: (context, c) {
-              return Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  for (final a in actions)
-                    InkWell(
-                      onTap: () => Navigator.pushNamed(context, a.route),
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        width: c.maxWidth >= 600 ? 128 : (c.maxWidth - 24) / 2,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 16,
-                          horizontal: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: a.color.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: a.color.withValues(alpha: 0.3),
-                            width: 1.2,
-                          ),
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: a.color.withValues(alpha: 0.16),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(a.icon, color: a.color, size: 24),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              a.label,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12,
-                                color: a.color,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ─────────────────── 4. Pending Stock Receiving List ───────────────────
-  Widget _buildPendingReceivingList(
-    BuildContext context,
-    StaffDashboardProvider staffDash,
-  ) {
-    final muted = _muted(context);
-    final list = staffDash.pendingReceiving;
-
-    return _card(
-      context,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _sectionTitle(
-            context,
-            Icons.move_to_inbox_rounded,
-            'Pending Stock Receiving',
-            color: Colors.teal,
-            trailing: TextButton.icon(
-              icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-              label: const Text('View All'),
-              onPressed: () =>
-                  Navigator.pushNamed(context, AppRoutes.staffReceiving),
-            ),
-          ),
-          const SizedBox(height: 10),
-          if (list.isEmpty)
-            SizedBox(
-              height: 120,
-              child: _emptyState(
-                Icons.check_circle_outline_rounded,
-                'No incoming shipments pending arrival.',
-                AppColors.success,
-              ),
-            )
-          else
-            for (final item in list)
-              Container(
-                margin: const EdgeInsets.symmetric(vertical: 5),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.teal.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: Colors.teal.withValues(alpha: 0.18),
-                  ),
-                ),
-                child: Row(
+          for (final a in actions)
+            InkWell(
+              onTap: () => Navigator.pushNamed(context, a.route),
+              borderRadius: BorderRadius.circular(20),
+              child: SizedBox(
+                width: 86,
+                child: Column(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.teal.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.inventory_2_outlined,
-                        color: Colors.teal,
-                        size: 20,
-                      ),
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(color: a.color.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(18)),
+                      child: Icon(a.icon, color: a.color, size: 26),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.productName,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13.5,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'PO #: ${item.orderNumber}${item.supplierName != null ? " • ${item.supplierName}" : ""}',
-                            style: TextStyle(fontSize: 11.5, color: muted),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          '${item.remaining.toStringAsFixed(0)} Pcs',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: Colors.teal,
-                            fontSize: 13,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.success,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 4,
-                            ),
-                            visualDensity: VisualDensity.compact,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          onPressed: () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.staffReceiving,
-                          ),
-                          child: const Text('Receive'),
-                        ),
-                      ],
-                    ),
+                    const SizedBox(height: 6),
+                    Text(a.label, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                   ],
                 ),
               ),
+            ),
         ],
       ),
     );
@@ -732,9 +475,9 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
 
   // ─────────────────── 5. My Recent Activity ───────────────────
   Widget _buildMyRecentActivity(
-    BuildContext context,
-    StaffDashboardProvider staffDash,
-  ) {
+      BuildContext context,
+      StaffDashboardProvider staffDash,
+      ) {
     final muted = _muted(context);
     final list = staffDash.recentActivities;
 
@@ -819,9 +562,9 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
 
   // ─────────────────── Low Stock Section ───────────────────
   Widget _buildLowStockSection(
-    BuildContext context,
-    StaffDashboardProvider staffDash,
-  ) {
+      BuildContext context,
+      StaffDashboardProvider staffDash,
+      ) {
     final list = staffDash.lowStockAlerts;
 
     return _card(
@@ -884,10 +627,10 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
 
   // ─────────────────── My Recent Sales Section ───────────────────
   Widget _buildMyRecentSales(
-    BuildContext context,
-    StaffDashboardProvider staffDash,
-    String symbol,
-  ) {
+      BuildContext context,
+      StaffDashboardProvider staffDash,
+      String symbol,
+      ) {
     final muted = _muted(context);
     final list = staffDash.recentSales;
 
@@ -961,7 +704,7 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
         : AppColors.success.withValues(alpha: 0.12);
     final fg = isWholesale ? Colors.purple.shade800 : AppColors.success;
     final icon =
-        isWholesale ? Icons.storefront_rounded : Icons.shopping_bag_rounded;
+    isWholesale ? Icons.storefront_rounded : Icons.shopping_bag_rounded;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
@@ -994,41 +737,25 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
       _isDark(c) ? Colors.white60 : Colors.black54;
 
   Widget _card(
-    BuildContext context, {
-    required Widget child,
-    EdgeInsets padding = const EdgeInsets.all(20),
-  }) {
-    final dark = _isDark(context);
+      BuildContext context, {
+        required Widget child,
+        EdgeInsets padding = const EdgeInsets.all(20),
+      }) {
+    // Flat section: no outer box
     return Container(
       width: double.infinity,
       padding: padding,
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: dark ? Colors.white12 : Colors.black.withValues(alpha: 0.05),
-        ),
-        boxShadow: dark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-      ),
       child: child,
     );
   }
 
   Widget _sectionTitle(
-    BuildContext context,
-    IconData icon,
-    String title, {
-    required Color color,
-    Widget? trailing,
-  }) {
+      BuildContext context,
+      IconData icon,
+      String title, {
+        required Color color,
+        Widget? trailing,
+      }) {
     return Row(
       children: [
         Container(
@@ -1052,35 +779,35 @@ class _StaffDashboardScreenState extends State<StaffDashboardScreen> {
   }
 
   Widget _pillWidget(String text, Color color) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.13),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          text,
-          style: TextStyle(
-            color: color,
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.13),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(
+        color: color,
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
 
   Widget _emptyState(IconData icon, String text, Color color) => Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 30, color: color.withValues(alpha: 0.7)),
-            const SizedBox(height: 6),
-            Text(
-              text,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: color, fontSize: 12),
-            ),
-          ],
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 30, color: color.withValues(alpha: 0.7)),
+        const SizedBox(height: 6),
+        Text(
+          text,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: color, fontSize: 12),
         ),
-      );
+      ],
+    ),
+  );
 }
 
 // ─────────────────── Small Data Models ───────────────────

@@ -11,14 +11,10 @@ import 'package:ims/services/purchase_service.dart';
 import 'package:ims/services/supplier_ledger_service.dart';
 import 'package:ims/services/supplier_payment_service.dart';
 import 'package:ims/services/supplier_service.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'support/test_database.dart';
 
 void main() {
-  setUpAll(() {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-  });
+  setUpAll(initializeTestDatabase);
 
   group('Phase 10 Supplier & Purchase Management System Test Suite', () {
     final supplierService = SupplierService();
@@ -314,8 +310,8 @@ void main() {
 
     test('16. Database Integrity & Prevent Supplier Delete Linked to Purchases', () async {
       // Attempting to delete supplierId linked to purchaseId should throw exception and set status to archived!
-      expect(
-        () => supplierService.deleteSupplier(supplierId),
+      await expectLater(
+        supplierService.deleteSupplier(supplierId),
         throwsA(isA<Exception>()),
       );
 
