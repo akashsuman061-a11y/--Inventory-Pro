@@ -120,6 +120,7 @@ class AuthProvider with ChangeNotifier {
   Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('logged_user_email');
+    _currentUser = null;
     notifyListeners();
   }
 

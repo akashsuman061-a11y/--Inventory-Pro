@@ -826,7 +826,7 @@ class _InventoryScreenState extends State<InventoryScreen>
 
     return AppLayout(
       currentRoute: AppRoutes.inventory,
-      title: isAdmin ? 'Inventory & Stock Management' : 'Stock Availability',
+      title: isAdmin ? 'Inventory' : 'Stock',
       actions: [
         if (isAdmin)
           IconButton(
@@ -870,7 +870,7 @@ class _InventoryScreenState extends State<InventoryScreen>
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 140),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -972,50 +972,81 @@ class _InventoryScreenState extends State<InventoryScreen>
         // 1. Upper Stock Valuation Banner (1 Full Line)
         if (isAdmin) ...[
           Material(
-            color: AppColors.success.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(18),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: () {
-                _tabController.animateTo(0);
-                setState(() {});
-              },
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppColors.success.withValues(alpha: 0.35)),
+            child: Ink(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppColors.primaryDark, AppColors.indigoAccent],
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppColors.success.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.18),
+                ),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () {
+                  _tabController.animateTo(0);
+                  setState(() {});
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.account_balance_rounded,
+                          color: Colors.white,
+                          size: 26,
+                        ),
                       ),
-                      child: const Icon(Icons.account_balance_rounded, color: AppColors.success, size: 26),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Total Stock Valuation', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _muted(context))),
-                          const SizedBox(height: 2),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              Formatters.currency(totalStockValue, symbol: symbol),
-                              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.success),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Total Stock Valuation',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white.withValues(alpha: 0.8),
+                              ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                Formatters.currency(
+                                  totalStockValue,
+                                  symbol: symbol,
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const Icon(Icons.chevron_right_rounded, color: AppColors.success),
-                  ],
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: Colors.white,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1172,47 +1203,74 @@ class _InventoryScreenState extends State<InventoryScreen>
   // ───────────────────────────── action cards (Stock In, Out, Adjustment, Damaged) ─────────────────────────────
 
   Widget _buildActions(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          _actionButton(
-            context,
-            'Stock In (+)',
-            'Add stock',
-            Icons.add_circle_rounded,
-            AppColors.success,
-            () => _showStockInDialog(context),
-          ),
-          const SizedBox(width: 8),
-          _actionButton(
-            context,
-            'Stock Out (—)',
-            'Deduct stock',
-            Icons.remove_circle_rounded,
-            AppColors.danger,
-            () => _showStockOutDialog(context),
-          ),
-          const SizedBox(width: 8),
-          _actionButton(
-            context,
-            'Adjustment',
-            'Physical audit',
-            Icons.tune_rounded,
-            AppColors.primary,
-            () => _showStockAdjustmentDialog(context),
-          ),
-          const SizedBox(width: 8),
-          _actionButton(
-            context,
-            'Damaged',
-            'Report loss',
-            Icons.warning_amber_rounded,
-            Colors.deepOrange,
-            () => DamagedStockDialog.show(context),
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(
+          Icons.bolt_rounded,
+          'Quick stock actions',
+          AppColors.primary,
+          subtitle: 'Common inventory operations',
+        ),
+        const SizedBox(height: 10),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth < 720 ? 2 : 4;
+            final tileWidth =
+                (constraints.maxWidth - (columns - 1) * 8) / columns;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                SizedBox(
+                  width: tileWidth,
+                  child: _actionButton(
+                    context,
+                    'Stock In',
+                    'Add stock',
+                    Icons.add_circle_rounded,
+                    AppColors.success,
+                    () => _showStockInDialog(context),
+                  ),
+                ),
+                SizedBox(
+                  width: tileWidth,
+                  child: _actionButton(
+                    context,
+                    'Stock Out',
+                    'Deduct stock',
+                    Icons.remove_circle_rounded,
+                    AppColors.danger,
+                    () => _showStockOutDialog(context),
+                  ),
+                ),
+                SizedBox(
+                  width: tileWidth,
+                  child: _actionButton(
+                    context,
+                    'Adjustment',
+                    'Physical audit',
+                    Icons.tune_rounded,
+                    AppColors.primary,
+                    () => _showStockAdjustmentDialog(context),
+                  ),
+                ),
+                SizedBox(
+                  width: tileWidth,
+                  child: _actionButton(
+                    context,
+                    'Damaged',
+                    'Report loss',
+                    Icons.warning_amber_rounded,
+                    Colors.deepOrange,
+                    () => DamagedStockDialog.show(context),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 
@@ -1231,30 +1289,47 @@ class _InventoryScreenState extends State<InventoryScreen>
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Container(
-          width: 132,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: color.withValues(alpha: 0.3)),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              Icon(icon, color: color, size: 22),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: color),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: color, size: 21),
               ),
-              const SizedBox(height: 2),
-              Text(
-                sub,
-                style: TextStyle(fontSize: 10, color: _muted(context)),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                        color: color,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      sub,
+                      style: TextStyle(fontSize: 10, color: _muted(context)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
