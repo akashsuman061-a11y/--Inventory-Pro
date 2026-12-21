@@ -46,9 +46,12 @@ class AuthProvider with ChangeNotifier {
             orElse: () => users.first,
           );
         }
+      } else {
+        _currentUser = null;
       }
     } catch (e) {
       debugPrint('Auto login check: $e');
+      _currentUser = null;
     } finally {
       notifyListeners();
     }
